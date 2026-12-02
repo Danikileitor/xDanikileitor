@@ -1,0 +1,71 @@
+export type PokemonType =
+  | 'normal' | 'fire' | 'water' | 'electric' | 'grass' | 'ice'
+  | 'fighting' | 'poison' | 'ground' | 'flying' | 'psychic' | 'bug'
+  | 'rock' | 'ghost' | 'dragon' | 'dark' | 'steel' | 'fairy';
+
+export type Tier = 'C' | 'B' | 'A' | 'S' | 'Z';
+
+export interface PokemonSpecies {
+  id: number;
+  name: string;
+  types: PokemonType[];
+  bst: number;
+  tier: Tier;
+  isLegendary: boolean;
+  sprite: string;
+  shinySprite: string;
+}
+
+export interface OwnedPokemon {
+  speciesId: number;
+  name: string;
+  types: PokemonType[];
+  bst: number;
+  tier: Tier;
+  shiny: boolean;
+  sprite: string;
+  obtainedAt: number;
+}
+
+export interface UserDoc {
+  twitchId: string;
+  login: string;
+  displayName: string;
+  points: number;
+  messages: number;
+  emotes: number;
+  wins: number;
+  team: OwnedPokemon[];
+  box: OwnedPokemon[];
+  awardCount: number;
+  lastScoredAt: number | null;
+  followed: boolean;
+  createdAt: number;
+}
+
+export type BattleStatus = 'pending' | 'finished' | 'expired';
+
+export interface BattleDoc {
+  challengerId: string;
+  challengerLogin: string;
+  opponentId: string;
+  opponentLogin: string;
+  status: BattleStatus;
+  winnerId: string | null;
+  duels: { a: string; b: string; winner: 'A' | 'B' }[];
+  createdAt: number;
+  finishedAt: number | null;
+}
+
+export interface MilestoneConfig {
+  at: number;
+  reward: string;
+}
+
+export interface ConfigDoc {
+  affiliate: boolean;
+  followerGoal: number;
+  milestones: MilestoneConfig[];
+  lastFollowers: number | null;
+  botLogins: string[];
+}
