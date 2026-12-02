@@ -1,4 +1,5 @@
 import type { Config } from '@netlify/functions';
+import { addBotLogin } from './_lib/config';
 import { getDb } from './_lib/db';
 import { createState, isAdmin, verifyState } from './_lib/oauthState';
 import { createMongoRepo } from './_lib/mongoRepo';
@@ -38,7 +39,15 @@ export default async (req: Request): Promise<Response> => {
         );
       }
       await tokenStore(db).put(state.role, token);
-      await createMongoRepo(db); // asegura índices
+      const repo = await createMongoRepo(db); // asegura índices
+
+      if (state.role === 'bot') {
+        // Los mensajes del propio bot no deben puntuar: se añade su login a la lista de exclusión.
+        const current = await repo.getConfig();
+        await db
+          .collection<{ _id: string }>('config')
+          .updateOne({ _id: 'main' }, { $set: { botLogins: addBotLogin(current.botLogins, token.login) } }, { upsert: true });
+      }
       return html(`✅ Cuenta <b>${token.login}</b> autorizada como <b>${state.role}</b>. Ya puedes cerrar esta pestaña.`);
     } catch (err) {
       console.error('twitch-auth callback failed', err);

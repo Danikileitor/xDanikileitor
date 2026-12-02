@@ -12,6 +12,12 @@ const PLACEHOLDER_REWARDS = [
   'Pokémon de tier Z (legendario) para todos',
 ];
 
+/** Añade el login de la cuenta bot a la lista de cuentas que no puntúan (sin duplicados, en minúsculas). */
+export function addBotLogin(current: string[], login: string): string[] {
+  const normalized = login.toLowerCase();
+  return current.includes(normalized) ? [...current] : [...current, normalized];
+}
+
 export function defaultConfig(): ConfigDoc {
   return {
     affiliate: false,
