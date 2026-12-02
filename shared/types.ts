@@ -53,6 +53,7 @@ export interface BattleDoc {
   status: BattleStatus;
   winnerId: string | null;
   duels: { a: string; b: string; winner: 'A' | 'B' }[];
+  rewarded?: boolean;
   createdAt: number;
   finishedAt: number | null;
 }

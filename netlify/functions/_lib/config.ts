@@ -1,0 +1,23 @@
+import { MILESTONES } from '../../../shared/constants';
+import type { ConfigDoc } from '../../../shared/types';
+
+// Recompensas PLACEHOLDER: el streamer las cambiará en la colección `config`.
+const PLACEHOLDER_REWARDS = [
+  '+50 puntos para todos los participantes',
+  'Sorteo de 1 Pokémon extra en el chat',
+  '+100 puntos para todos los participantes',
+  'Doble de puntos durante una hora de directo',
+  'Pokémon de tier A garantizado para quien participe',
+  'Combate especial contra el streamer',
+  'Pokémon de tier Z (legendario) para todos',
+];
+
+export function defaultConfig(): ConfigDoc {
+  return {
+    affiliate: false,
+    followerGoal: 100,
+    milestones: MILESTONES.map((at, i) => ({ at, reward: PLACEHOLDER_REWARDS[i] })),
+    lastFollowers: null,
+    botLogins: ['nightbot', 'streamelements', 'streamlabs', 'moobot'],
+  };
+}
