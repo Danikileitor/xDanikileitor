@@ -34,10 +34,11 @@ export default async (req: Request): Promise<Response> => {
   if (messageType !== 'notification') return new Response(null, { status: 204 });
 
   try {
-    const repo = await createMongoRepo(await getDb());
+    const db = await getDb();
+    const repo = await createMongoRepo(db);
     const sevenTvNames = await fetchSevenTvEmoteNames(process.env.TWITCH_BROADCASTER_ID ?? '');
     await handleNotification(
-      { repo, say: createSay(repo), rng: Math.random, now: Date.now, sevenTvNames },
+      { repo, say: createSay(db), rng: Math.random, now: Date.now, sevenTvNames },
       payload.subscription.type,
       payload.event,
       messageId,
