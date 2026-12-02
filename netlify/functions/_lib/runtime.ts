@@ -1,6 +1,6 @@
 import type { Db } from 'mongodb';
 import { createMongoTokenStore, getSenderToken } from './tokens';
-import { refreshAccessToken, sendChatMessage } from './twitchApi';
+import { fetchFollowerCount, refreshAccessToken, sendChatMessage } from './twitchApi';
 
 export function oauthConfig() {
   const clientId = process.env.TWITCH_CLIENT_ID;
@@ -13,6 +13,21 @@ export function tokenStore(db: Db) {
   const key = process.env.TOKEN_ENCRYPTION_KEY;
   if (!key) throw new Error('Falta TOKEN_ENCRYPTION_KEY');
   return createMongoTokenStore(db, key);
+}
+
+/** Total de followers leído de Helix con el token del streamer (se renueva si caduca). */
+export async function liveFollowerCount(db: Db): Promise<number> {
+  const { clientId, clientSecret } = oauthConfig();
+  const broadcasterId = process.env.TWITCH_BROADCASTER_ID;
+  if (!broadcasterId) throw new Error('Falta TWITCH_BROADCASTER_ID');
+  const store = tokenStore(db);
+  let token = await store.get('broadcaster');
+  if (!token) throw new Error('El streamer aún no ha autorizado la app');
+  if (token.expiresAt - Date.now() < 60_000) {
+    token = await refreshAccessToken(token, { clientId, clientSecret, now: Date.now() });
+    await store.put('broadcaster', token);
+  }
+  return fetchFollowerCount({ accessToken: token.accessToken, clientId, broadcasterId });
 }
 
 /** Función con la que el bot escribe en el chat: usa la cuenta `bot` si existe y, si no, la del streamer. */

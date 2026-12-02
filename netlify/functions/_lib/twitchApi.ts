@@ -123,6 +123,19 @@ export async function refreshAccessToken(
   return toTokenData(await res.json(), cfg.now, { userId: token.userId, login: token.login });
 }
 
+/** Número total de followers. Requiere el token del streamer con el scope moderator:read:followers. */
+export async function fetchFollowerCount(
+  ctx: { accessToken: string; clientId: string; broadcasterId: string },
+  fetchFn: typeof fetch = fetch,
+): Promise<number> {
+  const res = await fetchFn(`${HELIX}/channels/followers?broadcaster_id=${ctx.broadcasterId}&first=1`, {
+    headers: { Authorization: `Bearer ${ctx.accessToken}`, 'Client-Id': ctx.clientId },
+  });
+  if (!res.ok) return failure(res, 'Consulta de followers');
+  const body = (await res.json()) as { total?: number };
+  return body.total ?? 0;
+}
+
 export async function sendChatMessage(
   ctx: {
     getSender: () => Promise<{ accessToken: string; userId: string }>;

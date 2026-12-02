@@ -68,5 +68,6 @@ export interface ConfigDoc {
   followerGoal: number;
   milestones: MilestoneConfig[];
   lastFollowers: number | null;
+  lastFollowersAt?: number | null;
   botLogins: string[];
 }
