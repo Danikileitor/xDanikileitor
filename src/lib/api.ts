@@ -1,0 +1,59 @@
+import type { BattleDoc, OwnedPokemon } from '../../shared/types';
+
+export type RankBy = 'points' | 'messages' | 'emotes' | 'wins' | 'bst';
+
+export interface Meta {
+  goal: number;
+  current: number;
+  affiliate: boolean;
+  milestones: { at: number; reward: string; reached: boolean }[];
+}
+
+export interface RankItem {
+  login: string;
+  displayName: string;
+  value: number;
+}
+
+export interface Battles {
+  active: BattleDoc[];
+  pending: BattleDoc[];
+  recent: BattleDoc[];
+}
+
+export interface Profile {
+  login: string;
+  displayName: string;
+  points: number;
+  messages: number;
+  emotes: number;
+  wins: number;
+  awardCount: number;
+  team: OwnedPokemon[];
+  box: OwnedPokemon[];
+}
+
+async function getJson<T>(url: string): Promise<T> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url} respondió ${res.status}`);
+  return (await res.json()) as T;
+}
+
+export const getMeta = () => getJson<Meta>('/api/meta');
+export const getBattles = () => getJson<Battles>('/api/combates');
+
+export async function getRanking(by: RankBy): Promise<RankItem[]> {
+  return (await getJson<{ items: RankItem[] }>(`/api/ranking?by=${by}&limit=100`)).items;
+}
+
+export async function searchUsers(query: string): Promise<{ login: string; displayName: string }[]> {
+  return (await getJson<{ items: { login: string; displayName: string }[] }>(`/api/buscar?q=${encodeURIComponent(query)}`)).items;
+}
+
+/** Devuelve null si el viewer no existe (404). */
+export async function getProfile(login: string): Promise<Profile | null> {
+  const res = await fetch(`/api/usuario?login=${encodeURIComponent(login)}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`/api/usuario respondió ${res.status}`);
+  return (await res.json()) as Profile;
+}
