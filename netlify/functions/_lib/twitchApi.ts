@@ -26,7 +26,9 @@ export function neededSubscriptions(affiliate: boolean): Subscription[] {
 
 export function scopesFor(role: Role, affiliate: boolean): string[] {
   if (role === 'bot') return ['user:read:chat', 'user:write:chat', 'user:bot'];
-  const scopes = ['user:read:chat', 'user:write:chat', 'moderator:read:followers'];
+  // user:bot y channel:bot: con webhooks (token de app) Twitch los exige para leer el chat; channel:bot además
+  // permite que una cuenta bot lea el chat de este canal más adelante.
+  const scopes = ['user:read:chat', 'user:write:chat', 'user:bot', 'channel:bot', 'moderator:read:followers'];
   return affiliate ? [...scopes, 'channel:read:subscriptions', 'bits:read'] : scopes;
 }
 

@@ -33,10 +33,19 @@ describe('neededSubscriptions', () => {
 
 describe('scopesFor', () => {
   it('returns the broadcaster scopes, with extra ones when affiliate', () => {
-    expect(scopesFor('broadcaster', false)).toEqual(['user:read:chat', 'user:write:chat', 'moderator:read:followers']);
+    // user:bot y channel:bot: Twitch los exige para suscribirse a channel.chat.message con webhooks (token de app).
+    expect(scopesFor('broadcaster', false)).toEqual([
+      'user:read:chat',
+      'user:write:chat',
+      'user:bot',
+      'channel:bot',
+      'moderator:read:followers',
+    ]);
     expect(scopesFor('broadcaster', true)).toEqual([
       'user:read:chat',
       'user:write:chat',
+      'user:bot',
+      'channel:bot',
       'moderator:read:followers',
       'channel:read:subscriptions',
       'bits:read',
