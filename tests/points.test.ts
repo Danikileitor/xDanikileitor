@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bitsPoints, pokemonDue, scoreChatMessage } from '../netlify/functions/_lib/points';
+import { bitsPoints, pokemonOwed, scoreChatMessage } from '../netlify/functions/_lib/points';
 
 const base = { now: 100_000, lastScoredAt: null, emoteCount: 0, isBot: false };
 
@@ -39,10 +39,16 @@ describe('bitsPoints', () => {
   });
 });
 
-describe('pokemonDue', () => {
-  it('counts crossed 500-point milestones', () => {
-    expect(pokemonDue(499, 500)).toBe(1);
-    expect(pokemonDue(450, 1050)).toBe(2);
-    expect(pokemonDue(0, 499)).toBe(0);
+describe('pokemonOwed', () => {
+  it('is the number of 500-point milestones reached minus the pokemon already awarded', () => {
+    expect(pokemonOwed(499, 0)).toBe(0);
+    expect(pokemonOwed(500, 0)).toBe(1);
+    expect(pokemonOwed(1050, 0)).toBe(2);
+    expect(pokemonOwed(1200, 1)).toBe(1);
+  });
+
+  it('never goes negative', () => {
+    expect(pokemonOwed(100, 3)).toBe(0);
+    expect(pokemonOwed(500, 1)).toBe(0);
   });
 });

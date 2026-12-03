@@ -53,3 +53,38 @@ describe('fetchSevenTvEmoteNames', () => {
     expect(calls).toBe(1);
   });
 });
+
+describe('fetchSevenTvEmoteNames: resilience', () => {
+  it('gives the request a timeout signal so a hung 7TV cannot stall the webhook', async () => {
+    let seen: RequestInit | undefined;
+    const fetchFn = (async (_url: string, init?: RequestInit) => {
+      seen = init;
+      return { ok: true, json: async () => ({ emote_set: { emotes: [] } }) };
+    }) as unknown as typeof fetch;
+    await fetchSevenTvEmoteNames('signal-user', fetchFn);
+    expect(seen?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('does not hit 7TV again right after a failure', async () => {
+    let calls = 0;
+    const failing = (async () => {
+      calls++;
+      throw new Error('timeout');
+    }) as unknown as typeof fetch;
+    await fetchSevenTvEmoteNames('flaky-user', failing);
+    await fetchSevenTvEmoteNames('flaky-user', failing);
+    expect(calls).toBe(1);
+  });
+
+  it('also treats an HTTP error as a failure and does not retry immediately', async () => {
+    let calls = 0;
+    const notOk = (async () => {
+      calls++;
+      return { ok: false, status: 503 };
+    }) as unknown as typeof fetch;
+    const first = await fetchSevenTvEmoteNames('http-error-user', notOk);
+    await fetchSevenTvEmoteNames('http-error-user', notOk);
+    expect(first.size).toBe(0);
+    expect(calls).toBe(1);
+  });
+});

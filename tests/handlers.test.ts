@@ -198,3 +198,58 @@ describe('handleNotification: battles', () => {
     expect(t.users.get('id-ana')?.points).toBe(52); // solo +1 mensaje: mismo par dentro de una hora
   });
 });
+
+describe('handleNotification: concurrency and failures', () => {
+  beforeEach(() => {
+    counter = 0;
+  });
+
+  it('keeps both updates when a chat message and a follow hit the same viewer at once', async () => {
+    const t = setup({ barriers: { getUserById: 2 } });
+    await Promise.all([
+      t.send('channel.chat.message', chat('ana', 'hola')),
+      t.send('channel.follow', { user_id: 'id-ana', user_login: 'ana', user_name: 'ana' }),
+    ]);
+    const ana = t.users.get('id-ana')!;
+    expect(ana.points).toBe(101); // +1 mensaje, +100 follow
+    expect(ana.messages).toBe(1);
+    expect(ana.followed).toBe(true);
+  });
+
+  it('resolves a challenge only once when !acepto arrives twice at the same time', async () => {
+    const t = setup({
+      users: [userDoc('ana', [mon('a1', 'fire')]), userDoc('bob', [mon('b1', 'grass')])],
+      barriers: { findPendingForOpponent: 2 },
+    });
+    await t.send('channel.chat.message', chat('ana', '!combate @bob'));
+    t.advance(10_000);
+    await Promise.all([
+      t.send('channel.chat.message', chat('bob', '!acepto @ana')),
+      t.send('channel.chat.message', chat('bob', '!acepto @ana')),
+    ]);
+    expect(t.users.get('id-ana')?.wins).toBe(1);
+    expect(t.battles.filter((b) => b.status === 'finished')).toHaveLength(1);
+    expect(t.said.filter((s) => s.includes('gana el combate'))).toHaveLength(1);
+  });
+
+  it('lets Twitch redeliver an event whose processing failed', async () => {
+    const t = setup();
+    t.controls.failNextSave = true;
+    await expect(t.send('channel.chat.message', chat('ana', 'hola'), 'ev-1')).rejects.toThrow('mongo down');
+    await t.send('channel.chat.message', chat('ana', 'hola'), 'ev-1');
+    expect(t.users.get('id-ana')?.points).toBe(1);
+  });
+
+  it('still delivers the pokemon owed once the pool is available, after crossing 500 with an empty pool', async () => {
+    const t = setup({ pool: [], users: [userDoc('ana', [], 499)] });
+    await t.send('channel.chat.message', chat('ana', 'hola'));
+    expect(t.users.get('id-ana')?.points).toBe(500);
+    expect(t.users.get('id-ana')?.team).toHaveLength(0);
+
+    t.pool.push(species(1, 'mon-c', 'C', 300));
+    t.advance(6_000);
+    await t.send('channel.chat.message', chat('ana', 'otra vez'));
+    expect(t.users.get('id-ana')?.points).toBe(501);
+    expect(t.users.get('id-ana')?.team).toHaveLength(1);
+  });
+});

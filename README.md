@@ -140,7 +140,8 @@ npm run build       # comprueba tipos y genera dist/
 
 - **Tu cuenta no puntúa ni puede retar.** Los mensajes de la cuenta del streamer se ignoran a propósito, para que las respuestas del bot (mientras use tu cuenta) no se cuenten como actividad.
 - **Cada mensaje del chat es una llamada a una función.** El plan gratuito de Netlify tiene un tope mensual de invocaciones; con un chat pequeño sobra, pero si el canal crece conviene revisar el consumo.
-- **Si el procesamiento de un evento falla,** se registra en los logs y se pierde (Twitch ya recibió el 204). No hay reintento.
+- **Si el procesamiento de un evento falla** (por ejemplo, Atlas caído un momento), la función responde con un error y Twitch reenvía el evento. Si el fallo dura mucho, Twitch puede desactivar las suscripciones: vuelve a ejecutar `setup-eventsub` y se recrean las que falten.
+- **Mensajes simultáneos del mismo viewer** no se pisan entre sí: cada guardado comprueba que nadie haya modificado al usuario y, si es así, se repite con los datos actuales. Un `!acepto` doble solo resuelve el combate una vez.
 - **El «tiempo real» es de unos segundos:** la web consulta la API cada 7 s (combates) y cada 30–60 s (rankings y meta), y la API guarda respuestas en caché durante unos segundos.
 - **Los followers** se leen de Twitch como mucho una vez por minuto; si Twitch falla, se muestra el último valor guardado.
 - Los combates se resuelven al instante cuando el rival escribe `!acepto`, por eso la web nunca muestra uno «en curso».

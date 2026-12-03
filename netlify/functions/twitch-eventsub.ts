@@ -36,16 +36,22 @@ export default async (req: Request): Promise<Response> => {
   try {
     const db = await getDb();
     const repo = await createMongoRepo(db);
-    const sevenTvNames = await fetchSevenTvEmoteNames(process.env.TWITCH_BROADCASTER_ID ?? '');
+    const type: string = payload.subscription.type;
+    // Los emotes de 7TV solo importan en los mensajes de chat; en el resto no se llama a 7TV.
+    const sevenTvNames =
+      type === 'channel.chat.message'
+        ? await fetchSevenTvEmoteNames(process.env.TWITCH_BROADCASTER_ID ?? '')
+        : new Set<string>();
     await handleNotification(
       { repo, say: createSay(db), rng: Math.random, now: Date.now, sevenTvNames },
-      payload.subscription.type,
+      type,
       payload.event,
       messageId,
     );
   } catch (err) {
-    // Se responde 2xx igualmente: el evento ya está reclamado y Twitch revoca las suscripciones que fallan.
+    // El handler ya ha liberado el id del evento: respondemos 500 para que Twitch lo reenvíe en vez de perderlo.
     console.error('notification failed', err);
+    return new Response('processing failed', { status: 500 });
   }
   return new Response(null, { status: 204 });
 };

@@ -41,9 +41,12 @@ export interface UserDoc {
   lastScoredAt: number | null;
   followed: boolean;
   createdAt: number;
+  /** Versión para escrituras condicionales: evita que una invocación pise a otra simultánea. */
+  version?: number;
 }
 
-export type BattleStatus = 'pending' | 'finished' | 'expired';
+/** `resolving`: reto aceptado y reclamado por una invocación, que está calculando el resultado. */
+export type BattleStatus = 'pending' | 'resolving' | 'finished' | 'expired';
 
 export interface BattleDoc {
   challengerId: string;

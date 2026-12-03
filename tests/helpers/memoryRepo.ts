@@ -3,7 +3,27 @@ import type { Repo } from '../../netlify/functions/_lib/repo';
 
 const clone = <T>(value: T): T => structuredClone(value);
 
-export function createMemoryRepo(seed: { pool?: PokemonSpecies[]; users?: UserDoc[]; config?: Partial<ConfigDoc> } = {}) {
+/** Hace que las primeras `count` llamadas esperen entre sí, para forzar que dos invocaciones se solapen. */
+function barrier(count?: number) {
+  if (!count) return async () => {};
+  let arrived = 0;
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  return async () => {
+    arrived += 1;
+    if (arrived >= count) release();
+    await gate;
+  };
+}
+
+export function createMemoryRepo(
+  seed: {
+    pool?: PokemonSpecies[];
+    users?: UserDoc[];
+    config?: Partial<ConfigDoc>;
+    barriers?: { getUserById?: number; findPendingForOpponent?: number };
+  } = {},
+) {
   const events = new Set<string>();
   const users = new Map<string, UserDoc>();
   const battles: BattleDoc[] = [];
@@ -16,7 +36,11 @@ export function createMemoryRepo(seed: { pool?: PokemonSpecies[]; users?: UserDo
     botLogins: ['nightbot'],
     ...seed.config,
   };
-  for (const u of seed.users ?? []) users.set(u.twitchId, clone(u));
+  for (const u of seed.users ?? []) users.set(u.twitchId, clone({ ...u, version: 1 }));
+
+  const controls = { failNextSave: false };
+  const waitForUserRead = barrier(seed.barriers?.getUserById);
+  const waitForPendingRead = barrier(seed.barriers?.findPendingForOpponent);
 
   const repo: Repo = {
     async claimEvent(id) {
@@ -24,7 +48,11 @@ export function createMemoryRepo(seed: { pool?: PokemonSpecies[]; users?: UserDo
       events.add(id);
       return true;
     },
+    async releaseEvent(id) {
+      events.delete(id);
+    },
     async getUserById(twitchId) {
+      await waitForUserRead();
       const u = users.get(twitchId);
       return u ? clone(u) : null;
     },
@@ -32,8 +60,22 @@ export function createMemoryRepo(seed: { pool?: PokemonSpecies[]; users?: UserDo
       for (const u of users.values()) if (u.login === login) return clone(u);
       return null;
     },
+    // Escritura condicional como la de Mongo: solo gana quien parte de la versión vigente.
     async saveUser(user) {
+      if (controls.failNextSave) {
+        controls.failNextSave = false;
+        throw new Error('mongo down');
+      }
+      const stored = users.get(user.twitchId);
+      if (user.version === undefined) {
+        if (stored) return false;
+        user.version = 1;
+      } else {
+        if (!stored || stored.version !== user.version) return false;
+        user.version += 1;
+      }
       users.set(user.twitchId, clone(user));
+      return true;
     },
     async getPool() {
       return clone(pool);
@@ -46,6 +88,7 @@ export function createMemoryRepo(seed: { pool?: PokemonSpecies[]; users?: UserDo
       return b ? clone(b) : null;
     },
     async findPendingForOpponent(opponentId, challengerId) {
+      await waitForPendingRead();
       const b = [...battles]
         .reverse()
         .find((x) => x.opponentId === opponentId && x.challengerId === challengerId && x.status === 'pending');
@@ -53,6 +96,14 @@ export function createMemoryRepo(seed: { pool?: PokemonSpecies[]; users?: UserDo
     },
     async insertBattle(battle) {
       battles.push(clone(battle));
+    },
+    async claimBattle(battle) {
+      const b = battles.find(
+        (x) => x.challengerId === battle.challengerId && x.createdAt === battle.createdAt && x.status === 'pending',
+      );
+      if (!b) return false;
+      b.status = 'resolving';
+      return true;
     },
     async saveBattle(battle) {
       const i = battles.findIndex((x) => x.challengerId === battle.challengerId && x.createdAt === battle.createdAt);
@@ -71,5 +122,5 @@ export function createMemoryRepo(seed: { pool?: PokemonSpecies[]; users?: UserDo
     },
   };
 
-  return { repo, users, battles, config, events };
+  return { repo, users, battles, config, events, pool, controls };
 }

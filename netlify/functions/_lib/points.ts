@@ -26,6 +26,10 @@ export function bitsPoints(bits: number): number {
   return 0;
 }
 
-export function pokemonDue(prevPoints: number, newPoints: number): number {
-  return Math.floor(newPoints / POINTS_PER_POKEMON) - Math.floor(prevPoints / POINTS_PER_POKEMON);
+/**
+ * Pokémon que le corresponden por sus puntos y que aún no ha recibido. Se calcula desde el total (y no desde
+ * el salto de puntos) para que un hito cruzado sin poder entregar el Pokémon se recupere en la siguiente ocasión.
+ */
+export function pokemonOwed(points: number, awardCount: number): number {
+  return Math.max(0, Math.floor(points / POINTS_PER_POKEMON) - awardCount);
 }

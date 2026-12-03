@@ -40,14 +40,35 @@ export async function createMongoRepo(db: Db): Promise<Repo> {
         throw err;
       }
     },
+    async releaseEvent(id) {
+      await db.collection('events').deleteOne({ id });
+    },
     async getUserById(twitchId) {
       return strip(await users.findOne({ twitchId })) as UserDoc | null;
     },
     async getUserByLogin(login) {
       return strip(await users.findOne({ login: login.toLowerCase() })) as UserDoc | null;
     },
+    // Escritura condicional por versión: si otra invocación guardó primero, no coincide ningún documento
+    // (o la inserción choca con el índice único) y se devuelve false para que quien llama relea y repita.
     async saveUser(user) {
-      await users.replaceOne({ twitchId: user.twitchId }, user, { upsert: true });
+      if (user.version === undefined) {
+        try {
+          await users.insertOne({ ...user, version: 1 });
+        } catch (err: any) {
+          if (err?.code === 11000) return false;
+          throw err;
+        }
+        user.version = 1;
+        return true;
+      }
+      const result = await users.replaceOne(
+        { twitchId: user.twitchId, version: user.version },
+        { ...user, version: user.version + 1 },
+      );
+      if (result.matchedCount !== 1) return false;
+      user.version += 1;
+      return true;
     },
     async getPool() {
       return (await pool.find({}, { projection: { _id: 0 } }).toArray()) as PokemonSpecies[];
@@ -66,6 +87,13 @@ export async function createMongoRepo(db: Db): Promise<Repo> {
     },
     async insertBattle(battle) {
       await battles.insertOne({ ...battle });
+    },
+    async claimBattle(battle) {
+      const result = await battles.updateOne(
+        { challengerId: battle.challengerId, createdAt: battle.createdAt, status: 'pending' },
+        { $set: { status: 'resolving' } },
+      );
+      return result.modifiedCount === 1;
     },
     async saveBattle(battle) {
       await battles.replaceOne({ challengerId: battle.challengerId, createdAt: battle.createdAt }, battle);
