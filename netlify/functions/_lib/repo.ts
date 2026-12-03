@@ -1,0 +1,27 @@
+import type { BattleDoc, ConfigDoc, PokemonSpecies, UserDoc } from '../../../shared/types';
+
+/** Acceso a datos que necesitan los handlers. La implementación real está en mongoRepo.ts. */
+export interface Repo {
+  /** true la primera vez que se ve este id de evento; false si ya se procesó. */
+  claimEvent(id: string): Promise<boolean>;
+  /** Devuelve el id a "no visto" para que Twitch pueda reenviar un evento cuyo procesamiento falló. */
+  releaseEvent(id: string): Promise<void>;
+  getUserById(twitchId: string): Promise<UserDoc | null>;
+  getUserByLogin(login: string): Promise<UserDoc | null>;
+  /**
+   * Escritura condicional: solo se guarda si nadie ha modificado al usuario desde que se leyó.
+   * Devuelve false en caso de conflicto (quien llama debe releer y repetir). Al guardar, actualiza `user.version`.
+   */
+  saveUser(user: UserDoc): Promise<boolean>;
+  getPool(): Promise<PokemonSpecies[]>;
+  getConfig(): Promise<ConfigDoc>;
+  findOpenByChallenger(challengerId: string): Promise<BattleDoc | null>;
+  findPendingForOpponent(opponentId: string, challengerId: string): Promise<BattleDoc | null>;
+  insertBattle(battle: BattleDoc): Promise<void>;
+  /** Pasa un reto de `pending` a `resolving` de forma atómica. Solo una invocación obtiene true. */
+  claimBattle(battle: BattleDoc): Promise<boolean>;
+  /** Actualiza el combate identificado por (challengerId, createdAt). */
+  saveBattle(battle: BattleDoc): Promise<void>;
+  /** finishedAt del último combate con recompensa entre el par (en cualquier orden). */
+  lastWinForPair(userA: string, userB: string): Promise<number | null>;
+}

@@ -1,0 +1,246 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildMeta,
+  parseLimit,
+  parseRankBy,
+  publicProfile,
+  rankUsers,
+  resolveFollowers,
+  searchPrefix,
+  splitBattles,
+} from '../netlify/functions/_lib/queries';
+import { fetchFollowerCount } from '../netlify/functions/_lib/twitchApi';
+import { defaultConfig } from '../netlify/functions/_lib/config';
+import type { BattleDoc, OwnedPokemon, UserDoc } from '../shared/types';
+
+const mon = (bst: number): OwnedPokemon => ({
+  speciesId: 1,
+  name: 'm',
+  types: ['normal'],
+  bst,
+  tier: 'B',
+  shiny: false,
+  sprite: '',
+  obtainedAt: 1,
+});
+
+const user = (login: string, over: Partial<UserDoc> = {}): UserDoc => ({
+  twitchId: `id-${login}`,
+  login,
+  displayName: login.toUpperCase(),
+  points: 0,
+  messages: 0,
+  emotes: 0,
+  wins: 0,
+  team: [],
+  box: [],
+  awardCount: 0,
+  lastScoredAt: 123,
+  followed: false,
+  createdAt: 1,
+  ...over,
+});
+
+const battle = (over: Partial<BattleDoc>): BattleDoc => ({
+  challengerId: '1',
+  challengerLogin: 'a',
+  opponentId: '2',
+  opponentLogin: 'b',
+  status: 'pending',
+  winnerId: null,
+  duels: [],
+  createdAt: 0,
+  finishedAt: null,
+  ...over,
+});
+
+describe('parseRankBy / parseLimit', () => {
+  it('defaults to points and falls back on unknown values', () => {
+    expect(parseRankBy(null)).toBe('points');
+    expect(parseRankBy('hacks')).toBe('points');
+    expect(parseRankBy('bst')).toBe('bst');
+  });
+
+  it('clamps the limit to 1..100 and defaults to 100', () => {
+    expect(parseLimit(null)).toBe(100);
+    expect(parseLimit('abc')).toBe(100);
+    expect(parseLimit('500')).toBe(100);
+    expect(parseLimit('0')).toBe(1);
+    expect(parseLimit('5')).toBe(5);
+  });
+});
+
+describe('rankUsers', () => {
+  const users = [
+    user('ana', { points: 30, wins: 1, team: [mon(300), mon(400)] }),
+    user('bob', { points: 50, wins: 0, team: [mon(900)] }),
+    user('cy', { points: 50, wins: 3 }),
+    user('dan', { points: 0 }),
+  ];
+
+  it('sorts by points descending, breaking ties by login, and drops zeros', () => {
+    expect(rankUsers(users, 'points', 100).map((r) => r.login)).toEqual(['bob', 'cy', 'ana']);
+  });
+
+  it('respects the limit', () => {
+    expect(rankUsers(users, 'points', 1)).toEqual([{ login: 'bob', displayName: 'BOB', value: 50 }]);
+  });
+
+  it('ranks by wins', () => {
+    expect(rankUsers(users, 'wins', 100).map((r) => r.login)).toEqual(['cy', 'ana']);
+  });
+
+  it('ranks by the BST sum of the team', () => {
+    const ranked = rankUsers(users, 'bst', 100);
+    expect(ranked.map((r) => [r.login, r.value])).toEqual([
+      ['bob', 900],
+      ['ana', 700],
+    ]);
+  });
+});
+
+describe('publicProfile', () => {
+  it('returns a 404 JSON error for an unknown login', () => {
+    expect(publicProfile(null)).toEqual({ status: 404, body: { error: 'not_found' } });
+  });
+
+  it('exposes the profile without internal fields', () => {
+    const result = publicProfile(user('ana', { points: 12, team: [mon(300)] }));
+    expect(result.status).toBe(200);
+    if (result.status === 200) {
+      expect(result.body).toMatchObject({ login: 'ana', displayName: 'ANA', points: 12 });
+      expect(result.body.team).toHaveLength(1);
+      expect(result.body).not.toHaveProperty('twitchId');
+      expect(result.body).not.toHaveProperty('lastScoredAt');
+    }
+  });
+});
+
+describe('searchPrefix', () => {
+  it('normalizes the query and needs at least 2 valid characters', () => {
+    expect(searchPrefix('Ab')).toBe('ab');
+    expect(searchPrefix('@Ana_1')).toBe('ana_1');
+    expect(searchPrefix('a')).toBeNull();
+    expect(searchPrefix('   ')).toBeNull();
+    expect(searchPrefix(null)).toBeNull();
+  });
+
+  it('strips regex metacharacters so the query cannot inject a pattern', () => {
+    expect(searchPrefix('ab.*')).toBe('ab');
+    expect(searchPrefix('.*')).toBeNull();
+  });
+});
+
+describe('buildMeta', () => {
+  const config = defaultConfig();
+
+  it('marks milestones as reached when current >= at', () => {
+    const meta = buildMeta(config, 15);
+    expect(meta.goal).toBe(100);
+    expect(meta.current).toBe(15);
+    expect(meta.milestones.filter((m) => m.reached).map((m) => m.at)).toEqual([5, 15]);
+  });
+
+  it('reaches nothing below the first milestone and everything at the goal', () => {
+    expect(buildMeta(config, 4).milestones.some((m) => m.reached)).toBe(false);
+    expect(buildMeta(config, 100).milestones.every((m) => m.reached)).toBe(true);
+  });
+
+  it('exposes the affiliate switch so the frontend can hide bits and subs', () => {
+    expect(buildMeta({ ...config, affiliate: true }, 0).affiliate).toBe(true);
+  });
+});
+
+describe('resolveFollowers', () => {
+  const now = 1_000_000;
+  const config = { ...defaultConfig(), lastFollowers: 42, lastFollowersAt: now - 120_000 };
+
+  it('uses the live value when Helix answers', async () => {
+    expect(await resolveFollowers({ now, config, fetchLive: async () => 57 })).toEqual({ current: 57, refreshed: true });
+  });
+
+  it('falls back to the last stored value when Helix fails, instead of throwing', async () => {
+    const result = await resolveFollowers({
+      now,
+      config,
+      fetchLive: async () => {
+        throw new Error('helix down');
+      },
+    });
+    expect(result).toEqual({ current: 42, refreshed: false });
+  });
+
+  it('returns 0 when Helix fails and nothing was stored yet', async () => {
+    const result = await resolveFollowers({
+      now,
+      config: { ...defaultConfig(), lastFollowers: null },
+      fetchLive: async () => {
+        throw new Error('helix down');
+      },
+    });
+    expect(result).toEqual({ current: 0, refreshed: false });
+  });
+
+  it('does not call Helix again within 60 seconds', async () => {
+    let calls = 0;
+    const fresh = { ...config, lastFollowersAt: now - 10_000 };
+    const result = await resolveFollowers({
+      now,
+      config: fresh,
+      fetchLive: async () => {
+        calls++;
+        return 99;
+      },
+    });
+    expect(calls).toBe(0);
+    expect(result).toEqual({ current: 42, refreshed: false });
+  });
+});
+
+describe('splitBattles', () => {
+  const now = 1_000_000;
+
+  it('expires pending challenges older than 90 seconds and keeps live ones pending', () => {
+    const stale = battle({ challengerId: 's', createdAt: now - 100_000 });
+    const live = battle({ challengerId: 'l', createdAt: now - 30_000 });
+    const result = splitBattles([stale, live], now);
+    expect(result.expiredNow.map((b) => b.challengerId)).toEqual(['s']);
+    expect(result.pending.map((b) => b.challengerId)).toEqual(['l']);
+  });
+
+  it('lists finished battles newest first and caps them at 20', () => {
+    const finished = Array.from({ length: 25 }, (_, i) =>
+      battle({ challengerId: `f${i}`, status: 'finished', winnerId: '1', createdAt: i, finishedAt: 1000 + i }),
+    );
+    const { recent } = splitBattles(finished, now);
+    expect(recent).toHaveLength(20);
+    expect(recent[0].challengerId).toBe('f24');
+  });
+
+  it('keeps battles that resolve instantly out of the active list', () => {
+    expect(splitBattles([battle({ status: 'finished', finishedAt: 5 })], now).active).toEqual([]);
+  });
+});
+
+describe('fetchFollowerCount', () => {
+  it('reads the total from the Helix followers endpoint', async () => {
+    const calls: { url: string; init?: RequestInit }[] = [];
+    const fetchFn = (async (url: string, init?: RequestInit) => {
+      calls.push({ url, init });
+      return { ok: true, status: 200, json: async () => ({ total: 17, data: [] }) };
+    }) as unknown as typeof fetch;
+
+    const total = await fetchFollowerCount({ accessToken: 'tok', clientId: 'c', broadcasterId: 'b1' }, fetchFn);
+
+    expect(total).toBe(17);
+    expect(calls[0].url).toBe('https://api.twitch.tv/helix/channels/followers?broadcaster_id=b1&first=1');
+    expect((calls[0].init?.headers as Record<string, string>).Authorization).toBe('Bearer tok');
+  });
+
+  it('throws when Helix answers with an error', async () => {
+    const fetchFn = (async () => ({ ok: false, status: 401, text: async () => 'nope' })) as unknown as typeof fetch;
+    await expect(
+      fetchFollowerCount({ accessToken: 't', clientId: 'c', broadcasterId: 'b' }, fetchFn),
+    ).rejects.toThrow(/401/);
+  });
+});
