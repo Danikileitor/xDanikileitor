@@ -153,3 +153,7 @@ npm run build       # comprueba tipos y genera dist/
 - **El directo y el chat de la portada** son reproductores incrustados de Twitch. Twitch solo los muestra en el dominio indicado en `parent`, que la web rellena sola con el dominio desde el que se visita. Si pones un dominio propio, no hace falta cambiar nada. El reproductor entra silenciado (los navegadores bloquean el sonido automático) y se queda en una esquina al cambiar de página; la × lo cierra hasta que vuelvas al inicio.
 - **Los followers** se leen de Twitch como mucho una vez por minuto; si Twitch falla, se muestra el último valor guardado.
 - Los combates se resuelven al instante cuando el rival escribe `!acepto`, por eso la web nunca muestra uno «en curso».
+
+## Chat en directo de la web
+
+El recuadro de chat del inicio no es el embed de Twitch: es un historial propio (`/api/actividad`) que se rellena con cada mensaje y cada follow que llega por EventSub. Cada línea muestra el badge de follower (corazón), el nombre, los puntos totales, el mensaje y los puntos que dio. Las líneas se guardan en la colección `activity` y caducan a los 2 días. Para escribir hay que hacerlo en Twitch (botón «Escribir en Twitch»). El badge sale para quien ya consta como follower: los antiguos lo tendrán tras lanzar `backfill-followers`.

@@ -1,9 +1,10 @@
 import type { Db } from 'mongodb';
-import type { BattleDoc, ConfigDoc, PokemonSpecies, UserDoc } from '../../../shared/types';
+import type { ActivityDoc, BattleDoc, ConfigDoc, PokemonSpecies, UserDoc } from '../../../shared/types';
 import { defaultConfig } from './config';
 import type { Repo } from './repo';
 
 const EVENT_TTL_SECONDS = 7 * 24 * 3600;
+const ACTIVITY_TTL_SECONDS = 2 * 24 * 3600;
 let indexesReady = false;
 
 async function ensureIndexes(db: Db) {
@@ -14,6 +15,8 @@ async function ensureIndexes(db: Db) {
     db.collection('users').createIndex({ twitchId: 1 }, { unique: true }),
     db.collection('users').createIndex({ login: 1 }),
     db.collection('battles').createIndex({ challengerId: 1, createdAt: -1 }),
+    db.collection('activity').createIndex({ at: -1 }),
+    db.collection('activity').createIndex({ createdAt: 1 }, { expireAfterSeconds: ACTIVITY_TTL_SECONDS }),
   ]);
   indexesReady = true;
 }
@@ -97,6 +100,9 @@ export async function createMongoRepo(db: Db): Promise<Repo> {
     },
     async saveBattle(battle) {
       await battles.replaceOne({ challengerId: battle.challengerId, createdAt: battle.createdAt }, battle);
+    },
+    async recordActivity(entry) {
+      await db.collection('activity').insertOne({ ...entry, createdAt: new Date(entry.at) });
     },
     async lastWinForPair(a, b) {
       const last = await battles.findOne(

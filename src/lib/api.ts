@@ -1,4 +1,4 @@
-import type { BattleDoc, OwnedPokemon } from '../../shared/types';
+import type { ActivityDoc, BattleDoc, OwnedPokemon } from '../../shared/types';
 
 export type RankBy = 'points' | 'messages' | 'emotes' | 'wins' | 'bst';
 
@@ -40,6 +40,7 @@ async function getJson<T>(url: string): Promise<T> {
 }
 
 export const getMeta = () => getJson<Meta>('/api/meta');
+export const getActivity = async () => (await getJson<{ items: ActivityDoc[] }>('/api/actividad')).items;
 export const getBattles = () => getJson<Battles>('/api/combates');
 
 export async function getRanking(by: RankBy): Promise<RankItem[]> {

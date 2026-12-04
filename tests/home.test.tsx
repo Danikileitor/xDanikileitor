@@ -16,6 +16,7 @@ vi.mock('../src/lib/api', () => ({
   getRanking: vi.fn(async () => []),
   searchUsers: vi.fn(async () => []),
   getProfile: vi.fn(async () => null),
+  getActivity: vi.fn(async () => []),
 }));
 
 afterEach(cleanup);
@@ -73,11 +74,12 @@ describe('Home layout', () => {
     expect(screen.queryByRole('heading', { name: 'Cómo se ganan puntos' })).toBeNull();
   });
 
-  it('embeds the Twitch chat for the channel', () => {
+  it('shows the live chat history instead of the Twitch embed, with a link to chat on Twitch', async () => {
     renderApp('/');
-    const chat = screen.getByTitle('Chat de Twitch') as HTMLIFrameElement;
-    expect(chat.src).toContain('https://www.twitch.tv/embed/xdanikileitor/chat');
-    expect(chat.src).toContain('parent=localhost');
+    expect(screen.queryByTitle('Chat de Twitch')).toBeNull();
+    expect(await screen.findByText(/Aún no hay mensajes/)).toBeTruthy();
+    const link = screen.getByRole('link', { name: 'Escribir en Twitch' }) as HTMLAnchorElement;
+    expect(link.href).toBe('https://www.twitch.tv/popout/xdanikileitor/chat?popout=');
   });
 });
 

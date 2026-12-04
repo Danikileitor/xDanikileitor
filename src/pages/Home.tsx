@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { ChatEmbed } from '../components/ChatEmbed';
+import { ChatFeed } from '../components/ChatFeed';
 import { GoalBar } from '../components/GoalBar';
 import { SocialLinks } from '../components/SocialLinks';
 import { getMeta } from '../lib/api';
@@ -62,8 +62,18 @@ export function Home() {
       </section>
 
       <section className="panel board__chat" aria-labelledby="chat-title">
-        <h2 id="chat-title">Chat en tiempo real</h2>
-        <ChatEmbed />
+        <div className="panel__head">
+          <h2 id="chat-title">Chat en tiempo real</h2>
+          <a
+            className="button button--small"
+            href={`https://www.twitch.tv/popout/${TWITCH_CHANNEL}/chat?popout=`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Escribir en Twitch
+          </a>
+        </div>
+        <ChatFeed />
       </section>
     </div>
   );

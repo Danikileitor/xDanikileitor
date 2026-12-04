@@ -1,4 +1,4 @@
-import type { BattleDoc, ConfigDoc, PokemonSpecies, UserDoc } from '../../shared/types';
+import type { ActivityDoc, BattleDoc, ConfigDoc, PokemonSpecies, UserDoc } from '../../shared/types';
 import type { Repo } from '../../netlify/functions/_lib/repo';
 
 const clone = <T>(value: T): T => structuredClone(value);
@@ -25,6 +25,7 @@ export function createMemoryRepo(
   } = {},
 ) {
   const events = new Set<string>();
+  const activity: ActivityDoc[] = [];
   const users = new Map<string, UserDoc>();
   const battles: BattleDoc[] = [];
   const pool = seed.pool ?? [];
@@ -109,6 +110,9 @@ export function createMemoryRepo(
       const i = battles.findIndex((x) => x.challengerId === battle.challengerId && x.createdAt === battle.createdAt);
       if (i >= 0) battles[i] = clone(battle);
     },
+    async recordActivity(entry) {
+      activity.push(clone(entry));
+    },
     async lastWinForPair(a, b) {
       const times = battles
         .filter(
@@ -122,5 +126,5 @@ export function createMemoryRepo(
     },
   };
 
-  return { repo, users, battles, config, events, pool, controls };
+  return { repo, users, battles, config, events, pool, controls, activity };
 }

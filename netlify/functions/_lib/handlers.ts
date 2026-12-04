@@ -1,5 +1,5 @@
 import { CHALLENGE_TTL_MS, ECONOMY, MAX_EMOTES_PER_MESSAGE } from '../../../shared/constants';
-import type { UserDoc } from '../../../shared/types';
+import type { ActivityDoc, UserDoc } from '../../../shared/types';
 import { resolveBattle } from './battle';
 import { acceptChallenge, createChallenge, pairRewardAllowed } from './challenges';
 import { parseCommand, type ParsedCommand } from './commands';
@@ -17,12 +17,22 @@ export interface Deps {
 }
 
 const MAX_SAVE_ATTEMPTS = 5;
+const MAX_FEED_TEXT = 200;
 
 async function announce(deps: Deps, text: string) {
   try {
     await deps.say(text);
   } catch (err) {
     console.error('say failed', err);
+  }
+}
+
+/** Apunta una línea en el chat en directo de la web. Si falla no pasa nada: los puntos ya están guardados. */
+async function recordActivity(deps: Deps, entry: ActivityDoc) {
+  try {
+    await deps.repo.recordActivity(entry);
+  } catch (err) {
+    console.error('recordActivity failed', err);
   }
 }
 
@@ -163,6 +173,8 @@ async function onChatMessage(deps: Deps, event: any) {
   const fragments = event.message?.fragments ?? [{ type: 'text', text }];
   const emoteCount = countEmotes({ fragments, sevenTvNames: deps.sevenTvNames });
 
+  let gained = 0;
+  let scoredEmotes = 0;
   const { user, messages } = await updateUser(
     deps,
     event.chatter_user_id,
@@ -171,14 +183,31 @@ async function onChatMessage(deps: Deps, event: any) {
     async (u) => {
       const gift = u.followed ? await giftIfEmpty(deps, u) : [];
       const scored = scoreChatMessage({ now: deps.now(), lastScoredAt: u.lastScoredAt, emoteCount, isBot: false });
+      gained = 0;
+      scoredEmotes = 0;
       if (scored.scoredAt === null) return gift;
+      gained = scored.points;
+      scoredEmotes = Math.min(emoteCount, MAX_EMOTES_PER_MESSAGE);
       u.messages += 1;
-      u.emotes += Math.min(emoteCount, MAX_EMOTES_PER_MESSAGE);
+      u.emotes += scoredEmotes;
       u.lastScoredAt = scored.scoredAt;
       return [...gift, ...(await grantPoints(deps, u, scored.points))];
     },
   );
   await announceAll(deps, messages);
+  if (text.trim()) {
+    await recordActivity(deps, {
+      kind: 'chat',
+      at: deps.now(),
+      login: user.login,
+      displayName: user.displayName,
+      follower: user.followed,
+      totalPoints: user.points,
+      gained,
+      emotes: scoredEmotes,
+      text: text.slice(0, MAX_FEED_TEXT),
+    });
+  }
 
   const command = parseCommand(text);
   if (command) await runCommand(deps, user, command);
@@ -270,10 +299,25 @@ async function route(deps: Deps, type: string, event: any): Promise<void> {
       return onChatMessage(deps, event);
 
     case 'channel.follow': {
-      const { messages } = await updateUser(deps, event.user_id, event.user_login, event.user_name, (u) => {
+      let isNew = false;
+      const { user, messages } = await updateUser(deps, event.user_id, event.user_login, event.user_name, (u) => {
+        isNew = !u.followed;
         return rewardFollower(deps, u);
       });
-      return announceAll(deps, messages);
+      await announceAll(deps, messages);
+      if (isNew) {
+        await recordActivity(deps, {
+          kind: 'follow',
+          at: deps.now(),
+          login: user.login,
+          displayName: user.displayName,
+          follower: true,
+          totalPoints: user.points,
+          gained: ECONOMY.follow,
+          emotes: 0,
+        });
+      }
+      return;
     }
   }
 

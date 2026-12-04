@@ -74,3 +74,19 @@ export interface ConfigDoc {
   lastFollowersAt?: number | null;
   botLogins: string[];
 }
+
+/**
+ * Línea del chat en directo de la web: un mensaje o un follow, con los puntos que dio y los totales del usuario.
+ * `gained` son los puntos de ese mensaje (0 si cayó dentro del cooldown); `emotes` los emotes que contaron.
+ */
+export interface ActivityDoc {
+  kind: 'chat' | 'follow';
+  at: number;
+  login: string;
+  displayName: string;
+  follower: boolean;
+  totalPoints: number;
+  gained: number;
+  emotes: number;
+  text?: string;
+}

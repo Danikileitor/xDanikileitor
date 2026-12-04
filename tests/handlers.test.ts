@@ -344,3 +344,102 @@ describe('grantFollowerRewards (existing followers)', () => {
     expect(result.processed).toBe(0);
   });
 });
+
+describe('live chat feed', () => {
+  it('records a chat message with its author, total points and what it earned', async () => {
+    const t = setup({ users: [{ ...userDoc('ana', [], 10), followed: true }] });
+    await t.send('channel.chat.message', chat('ana', 'hola a todos'));
+    expect(t.activity).toEqual([
+      {
+        kind: 'chat',
+        at: 1_000_000,
+        login: 'ana',
+        displayName: 'ana',
+        follower: true,
+        totalPoints: 11,
+        gained: 1,
+        emotes: 0,
+        text: 'hola a todos',
+      },
+    ]);
+  });
+
+  it('shows no follower badge for someone who is not a known follower', async () => {
+    const t = setup();
+    await t.send('channel.chat.message', chat('dan', 'hola'));
+    expect(t.activity[0].follower).toBe(false);
+  });
+
+  it('counts the emotes that scored', async () => {
+    const t = setup();
+    const event = {
+      ...chat('ana', 'hola Kappa Kappa'),
+      message: {
+        text: 'hola Kappa Kappa',
+        fragments: [
+          { type: 'text', text: 'hola ' },
+          { type: 'emote', text: 'Kappa' },
+          { type: 'text', text: ' ' },
+          { type: 'emote', text: 'Kappa' },
+        ],
+      },
+    };
+    await t.send('channel.chat.message', event);
+    expect(t.activity[0]).toMatchObject({ gained: 3, emotes: 2 });
+  });
+
+  it('still shows a message sent inside the cooldown, earning 0', async () => {
+    const t = setup();
+    await t.send('channel.chat.message', chat('ana', 'uno'));
+    await t.send('channel.chat.message', chat('ana', 'dos'));
+    expect(t.activity.map((a) => a.gained)).toEqual([1, 0]);
+  });
+
+  it('records a follow with its 100 points', async () => {
+    const t = setup();
+    await t.send('channel.follow', { user_id: 'id-bea', user_login: 'bea', user_name: 'Bea' });
+    expect(t.activity).toEqual([
+      {
+        kind: 'follow',
+        at: 1_000_000,
+        login: 'bea',
+        displayName: 'Bea',
+        follower: true,
+        totalPoints: 100,
+        gained: 100,
+        emotes: 0,
+      },
+    ]);
+  });
+
+  it('does not record a repeated follow, bots or the broadcaster', async () => {
+    const t = setup();
+    const follow = { user_id: 'id-bea', user_login: 'bea', user_name: 'bea' };
+    await t.send('channel.follow', follow);
+    await t.send('channel.follow', follow);
+    await t.send('channel.chat.message', chat('nightbot', 'hola'));
+    await t.send('channel.chat.message', { ...chat('streamer', 'hola'), chatter_user_id: BROADCASTER_ID });
+    expect(t.activity).toHaveLength(1);
+  });
+
+  it('cuts very long messages', async () => {
+    const t = setup();
+    await t.send('channel.chat.message', chat('ana', 'x'.repeat(500)));
+    expect(t.activity[0].text).toHaveLength(200);
+  });
+
+  it('keeps scoring when the feed cannot be written', async () => {
+    const t = setup();
+    const deps = {
+      ...t.deps,
+      repo: {
+        ...t.repo,
+        recordActivity: async () => {
+          throw new Error('mongo down');
+        },
+      },
+    };
+    await handleNotification(deps, 'channel.chat.message', chat('ana', 'hola'), 'feed-fail');
+    expect(t.users.get('id-ana')?.points).toBe(1);
+  });
+});

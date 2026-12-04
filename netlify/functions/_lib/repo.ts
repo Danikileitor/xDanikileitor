@@ -1,4 +1,4 @@
-import type { BattleDoc, ConfigDoc, PokemonSpecies, UserDoc } from '../../../shared/types';
+import type { ActivityDoc, BattleDoc, ConfigDoc, PokemonSpecies, UserDoc } from '../../../shared/types';
 
 /** Acceso a datos que necesitan los handlers. La implementación real está en mongoRepo.ts. */
 export interface Repo {
@@ -23,5 +23,7 @@ export interface Repo {
   /** Actualiza el combate identificado por (challengerId, createdAt). */
   saveBattle(battle: BattleDoc): Promise<void>;
   /** finishedAt del último combate con recompensa entre el par (en cualquier orden). */
+  /** Añade una línea al chat en directo de la web. */
+  recordActivity(entry: ActivityDoc): Promise<void>;
   lastWinForPair(userA: string, userB: string): Promise<number | null>;
 }
