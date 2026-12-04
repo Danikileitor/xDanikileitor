@@ -51,15 +51,11 @@ export function GoalBar({ current, goal, milestones }: Props) {
         </ol>
       </div>
 
-      <p className="goal__next">
-        {next ? (
-          <>
-            Siguiente recompensa a los {next.at} followers: <strong>{next.reward}</strong>
-          </>
-        ) : (
+      {!next && (
+        <p className="goal__next">
           <strong>Meta completada. Gracias por el apoyo.</strong>
-        )}
-      </p>
+        </p>
+      )}
 
       <ul className="rewards">
         {milestones.map((m) => (

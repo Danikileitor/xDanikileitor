@@ -33,7 +33,7 @@
 }
 
 .frame--wide {
-  --page-max: 100rem;
+  --page-max: 108rem;
 }
 
 :root[data-theme='light'] {
@@ -924,7 +924,7 @@ code {
   margin: 0 0 0.5rem;
   padding-left: 1.2rem;
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: 0.92rem;
 }
 
 .battles h3 {
@@ -942,7 +942,7 @@ code {
    en una caja se desplaza dentro de ella, sin romper la forma. */
 @media (min-width: 62rem) {
   .board {
-    height: clamp(30rem, calc(100dvh - 2rem), 56rem);
+    height: clamp(30rem, calc(100dvh - 2rem), 60rem);
     grid-template-rows: repeat(2, minmax(0, 1fr));
   }
 
@@ -966,34 +966,49 @@ code {
     min-height: 0;
   }
 
-  /* Meta: marcador y ruta a la izquierda, lista de premios a la derecha */
+  /* Meta: marcador, barra a todo el ancho y debajo la tabla de hitos. Los tamaños de texto y de fila
+     escalan con la altura de la ventana para que todo quepa sin desplazarse. */
   .board__goal .goal {
     flex: 1 1 auto;
     min-height: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-    grid-template-rows: auto auto 1fr;
-    column-gap: 1.75rem;
+    display: flex;
+    flex-direction: column;
   }
 
-  .board__goal .goal > * {
-    min-width: 0;
+  .board__goal .goal__count {
+    margin: 0 0 0.35rem;
   }
 
   .board__goal .goal__now {
-    font-size: 2.2rem;
+    font-size: clamp(1.4rem, 3.6vh, 2rem);
+  }
+
+  .board__goal .route {
+    margin-bottom: clamp(0.6rem, 1.8vh, 1.1rem);
   }
 
   .board__goal .rewards {
-    grid-column: 2;
-    grid-row: 1 / span 3;
+    flex: 1 1 0;
     min-height: 0;
     margin: 0;
-    overflow-y: auto;
+    max-width: none;
+    display: flex;
+    flex-direction: column;
+    font-size: clamp(0.72rem, 1.55vh, 0.95rem);
+    line-height: 1.25;
   }
 
   .board__goal .rewards__item {
-    padding: 0.3rem 0;
+    flex: 1 1 0;
+    min-height: 0;
+    padding: 0;
+    grid-template-columns: 7rem 1fr auto;
+    align-items: center;
+  }
+
+  .board__goal .rewards__done {
+    font-size: 0.72rem;
+    padding-block: 0;
   }
 
   /* Directo y chat: rellenan la caja; el vídeo se centra con bandas negras a los lados */
@@ -1011,7 +1026,7 @@ code {
     flex: 1 1 auto;
     min-height: 0;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     column-gap: 1.75rem;
   }
 

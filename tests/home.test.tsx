@@ -63,6 +63,13 @@ describe('Home layout', () => {
   });
 });
 
+describe('battle steps', () => {
+  it('keeps the seconds together with their unit so a lone "s" never wraps', () => {
+    renderApp('/');
+    expect(document.body.textContent).toContain('en 90\u00a0s');
+  });
+});
+
 describe('page width', () => {
   it('uses the wide frame on the home page only', () => {
     renderApp('/');

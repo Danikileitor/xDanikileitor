@@ -25,7 +25,7 @@ export function BattlesPanel() {
             Reta con <code>!combate @usuario</code>
           </li>
           <li>
-            El rival responde <code>!acepto @retador</code> en {CHALLENGE_TTL_MS / 1000} s
+            El rival responde <code>!acepto @retador</code> en {CHALLENGE_TTL_MS / 1000}&nbsp;s
           </li>
           <li>El ganador suma {ECONOMY.battleWin} puntos</li>
         </ol>

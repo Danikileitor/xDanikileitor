@@ -27,10 +27,16 @@ describe('GoalBar', () => {
     expect(screen.getByText('15 / 100')).toBeTruthy();
   });
 
-  it('names the next reward', () => {
+  it('does not announce the next reward while the goal is open', () => {
     render(<GoalBar current={15} goal={100} milestones={milestones.map((m) => ({ ...m, reached: m.at <= 15 }))} />);
-    const next = screen.getByText(/Siguiente recompensa a los 25 followers/);
-    expect(next.textContent).toContain('premio 25');
+    expect(screen.queryByText(/Siguiente recompensa/)).toBeNull();
+  });
+
+  it('still lists every milestone with its reward', () => {
+    render(<GoalBar current={15} goal={100} milestones={milestones.map((m) => ({ ...m, reached: m.at <= 15 }))} />);
+    for (const at of [5, 15, 25, 40, 55, 75, 100]) {
+      expect(screen.getByText(`premio ${at}`)).toBeTruthy();
+    }
   });
 
   it('announces the goal as completed', () => {
