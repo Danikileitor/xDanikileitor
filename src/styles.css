@@ -1,20 +1,52 @@
+/* Tema: noche por defecto. El tema claro se activa con data-theme="light" en <html> (src/lib/theme.ts). */
 :root {
-  --canvas: #e9eef5;
-  --panel: #ffffff;
-  --ink: #1b2340;
-  --muted: #475273;
-  --line: #c9d3e3;
-  --dice: #5b3df5;
-  --dice-ink: #ffffff;
+  color-scheme: dark;
+  --canvas: #0e1424;
+  --panel: #171f36;
+  --ink: #e8ecf8;
+  --on-ink: #0e1424;
+  --muted: #a3adc8;
+  --line: #2c3858;
+  --dice: #9a88ff;
+  --dice-hover: #b3a5ff;
+  --dice-ink: #0e1424;
   --shiny: #ffd23f;
-  --win: #14805a;
-  --error: #b3261e;
+  --win: #3ddc97;
+  --on-win: #0e1424;
+  --error: #ff8a80;
+  --soft: #212b48;
+  --soft-b: #1e3a66;
+  --soft-a: #2f2a66;
+  --shiny-bg: #3a3210;
+  --dash: #5a6788;
 
   --font-display: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
   --font-body: 'Figtree Variable', 'Segoe UI', system-ui, sans-serif;
 
   --gutter: 16px;
   --measure: 38rem;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --canvas: #e9eef5;
+  --panel: #ffffff;
+  --ink: #1b2340;
+  --on-ink: #ffffff;
+  --muted: #475273;
+  --line: #c9d3e3;
+  --dice: #5b3df5;
+  --dice-hover: #4a2fd6;
+  --dice-ink: #ffffff;
+  --shiny: #ffd23f;
+  --win: #14805a;
+  --on-win: #ffffff;
+  --error: #b3261e;
+  --soft: #dbe3f0;
+  --soft-b: #cfe3ff;
+  --soft-a: #ddd5ff;
+  --shiny-bg: #fff7d1;
+  --dash: #9aa7bd;
 }
 
 *,
@@ -62,7 +94,7 @@ a {
 code {
   font-family: ui-monospace, 'Cascadia Code', Menlo, monospace;
   font-size: 0.9em;
-  background: #dbe3f0;
+  background: var(--soft);
   padding: 0.1em 0.4em;
   border-radius: 6px;
   white-space: nowrap;
@@ -78,7 +110,7 @@ code {
   left: var(--gutter);
   top: -4rem;
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   padding: 0.6rem 1rem;
   border-radius: 8px;
   z-index: 10;
@@ -209,7 +241,7 @@ code {
 }
 
 .button:hover {
-  background: #dbe3f0;
+  background: var(--soft);
 }
 
 .button--primary {
@@ -219,8 +251,26 @@ code {
 }
 
 .button--primary:hover {
-  background: #4a2fd6;
-  border-color: #4a2fd6;
+  background: var(--dice-hover);
+  border-color: var(--dice-hover);
+}
+
+/* Botón de tema */
+
+.theme-button {
+  padding: 0.4rem 0.9rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.theme-button:hover {
+  background: var(--soft);
 }
 
 /* Meta de followers: la ruta */
@@ -337,7 +387,7 @@ code {
   grid-column: 2;
   justify-self: start;
   background: var(--win);
-  color: #fff;
+  color: var(--on-win);
   font-size: 0.8rem;
   font-weight: 700;
   padding: 0.05rem 0.6rem;
@@ -396,7 +446,7 @@ code {
 
 .socials a:hover {
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 
 /* Casillas de la caja PC */
@@ -424,12 +474,12 @@ code {
 .slot--empty {
   justify-content: center;
   background: transparent;
-  border: 2px dashed #9aa7bd;
+  border: 2px dashed var(--dash);
   color: var(--muted);
 }
 
 .slot[data-shiny='true'] {
-  background: #fff7d1;
+  background: var(--shiny-bg);
 }
 
 .slot__shiny {
@@ -480,16 +530,16 @@ code {
 .tier {
   padding: 0 0.55rem;
   border-radius: 999px;
-  background: #dbe3f0;
+  background: var(--soft);
   font-weight: 700;
 }
 
 .tier[data-tier='B'] {
-  background: #cfe3ff;
+  background: var(--soft-b);
 }
 
 .tier[data-tier='A'] {
-  background: #ddd5ff;
+  background: var(--soft-a);
 }
 
 .tier[data-tier='S'] {
@@ -498,7 +548,7 @@ code {
 
 .tier[data-tier='Z'] {
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 
 /* Rankings */
@@ -524,12 +574,12 @@ code {
 }
 
 .tabs__tab:hover {
-  background: #dbe3f0;
+  background: var(--soft);
 }
 
 .tabs__tab[aria-selected='true'] {
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 
 .ranking {
@@ -621,7 +671,7 @@ code {
 
 .chip--win {
   background: var(--win);
-  color: #fff;
+  color: var(--on-win);
 }
 
 .duels {

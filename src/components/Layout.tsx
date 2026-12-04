@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
+import { applyTheme, currentTheme, type Theme } from '../lib/theme';
 
 const NAV = [
   { to: '/', label: 'Inicio', end: true },
@@ -6,6 +8,23 @@ const NAV = [
   { to: '/rankings', label: 'Rankings', end: false },
   { to: '/buscar', label: 'Buscar', end: false },
 ] as const;
+
+function ThemeButton() {
+  const [theme, setTheme] = useState<Theme>(currentTheme);
+  const next: Theme = theme === 'dark' ? 'light' : 'dark';
+  return (
+    <button
+      type="button"
+      className="theme-button"
+      onClick={() => {
+        applyTheme(next);
+        setTheme(next);
+      }}
+    >
+      {next === 'light' ? 'Modo claro' : 'Modo noche'}
+    </button>
+  );
+}
 
 export function Layout() {
   return (
@@ -28,6 +47,7 @@ export function Layout() {
             ))}
           </ul>
         </nav>
+        <ThemeButton />
       </header>
 
       <main id="contenido" className="page">

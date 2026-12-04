@@ -1,0 +1,35 @@
+export type Theme = 'dark' | 'light';
+
+const STORAGE_KEY = 'theme';
+const THEME_COLORS: Record<Theme, string> = { dark: '#0e1424', light: '#e9eef5' };
+
+function isTheme(value: unknown): value is Theme {
+  return value === 'dark' || value === 'light';
+}
+
+/** Tema guardado en este navegador. La web es de noche por defecto, también si el almacenamiento falla. */
+export function getStoredTheme(): Theme {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    return isTheme(stored) ? stored : 'dark';
+  } catch {
+    return 'dark';
+  }
+}
+
+/** Tema que se está mostrando ahora mismo. */
+export function currentTheme(): Theme {
+  const applied = document.documentElement.dataset.theme;
+  return isTheme(applied) ? applied : getStoredTheme();
+}
+
+/** Aplica el tema a la página y lo recuerda. Si el navegador bloquea el almacenamiento, el cambio vale solo para esta visita. */
+export function applyTheme(theme: Theme): void {
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[theme]);
+  try {
+    localStorage.setItem(STORAGE_KEY, theme);
+  } catch {
+    // sin almacenamiento: el tema no se recuerda
+  }
+}
