@@ -40,7 +40,7 @@
 }
 
 .frame--wide {
-  --page-max: 84rem;
+  --page-max: 90rem;
 }
 
 :root[data-theme='light'] {
@@ -912,7 +912,7 @@ code {
    La altura sigue a la de la ventana (con un máximo); lo que no cabe se ajusta dentro del recuadro. */
 @media (min-width: 62rem) {
   .board {
-    height: clamp(34rem, calc(100dvh - 13rem), 46rem);
+    height: clamp(34rem, calc(100dvh - 10.5rem), 54rem);
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: repeat(2, minmax(0, 1fr));
   }
@@ -974,7 +974,7 @@ code {
     max-width: none;
     display: flex;
     flex-direction: column;
-    font-size: clamp(0.72rem, 1.5vh, 0.92rem);
+    font-size: clamp(0.74rem, 1.6vh, 0.98rem);
     line-height: 1.25;
   }
 
