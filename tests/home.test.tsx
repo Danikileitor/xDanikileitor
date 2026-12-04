@@ -63,6 +63,15 @@ describe('Home layout', () => {
   });
 });
 
+describe('page width', () => {
+  it('uses the wide frame on the home page only', () => {
+    renderApp('/');
+    expect(screen.getByTestId('frame').className).toContain('frame--wide');
+    fireEvent.click(screen.getByRole('link', { name: 'Rankings' }));
+    expect(screen.getByTestId('frame').className).not.toContain('frame--wide');
+  });
+});
+
 describe('persistent stream', () => {
   it('shows the stream big on the home page', () => {
     renderApp('/');

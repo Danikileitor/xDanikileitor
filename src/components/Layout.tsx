@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { StreamPlayer, StreamProvider } from '../lib/stream';
 import { applyTheme, currentTheme, type Theme } from '../lib/theme';
 
@@ -28,41 +28,45 @@ function ThemeButton() {
 }
 
 export function Layout() {
+  // El inicio es más ancho para que la cuadrícula 2×2 quepa en una pantalla (ver .board en styles.css).
+  const wide = useLocation().pathname === '/';
   return (
     <StreamProvider>
-      <a className="skip" href="#contenido">
-        Saltar al contenido
-      </a>
-      <header className="site-header">
-        <NavLink to="/" className="brand">
-          xDanikileitor
-        </NavLink>
-        <nav aria-label="Principal">
-          <ul className="nav">
-            {NAV.map((n) => (
-              <li key={n.to}>
-                <NavLink to={n.to} end={n.end} className="nav__link">
-                  {n.label}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <ThemeButton />
-      </header>
+      <div className={wide ? 'frame frame--wide' : 'frame'} data-testid="frame">
+        <a className="skip" href="#contenido">
+          Saltar al contenido
+        </a>
+        <header className="site-header">
+          <NavLink to="/" className="brand">
+            xDanikileitor
+          </NavLink>
+          <nav aria-label="Principal">
+            <ul className="nav">
+              {NAV.map((n) => (
+                <li key={n.to}>
+                  <NavLink to={n.to} end={n.end} className="nav__link">
+                    {n.label}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <ThemeButton />
+        </header>
 
-      <main id="contenido" className="page">
-        <Outlet />
-      </main>
+        <main id="contenido" className="page">
+          <Outlet />
+        </main>
+
+        <footer className="site-footer">
+          <p>
+            Proyecto de fans de xDanikileitor. Datos y sprites de PokéAPI. No está afiliado a Nintendo, Game Freak ni
+            Twitch.
+          </p>
+        </footer>
+      </div>
 
       <StreamPlayer />
-
-      <footer className="site-footer">
-        <p>
-          Proyecto de fans de xDanikileitor. Datos y sprites de PokéAPI. No está afiliado a Nintendo, Game Freak ni
-          Twitch.
-        </p>
-      </footer>
     </StreamProvider>
   );
 }

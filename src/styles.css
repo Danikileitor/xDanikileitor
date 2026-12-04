@@ -27,6 +27,15 @@
   --measure: 38rem;
 }
 
+/* Ancho de página: normal, y más ancho en el inicio (Layout pone frame--wide). */
+.frame {
+  --page-max: 72rem;
+}
+
+.frame--wide {
+  --page-max: 100rem;
+}
+
 :root[data-theme='light'] {
   color-scheme: light;
   --canvas: #e9eef5;
@@ -123,7 +132,7 @@ code {
 /* Cabecera */
 
 .site-header {
-  max-width: 72rem;
+  max-width: var(--page-max);
   margin: 0 auto;
   padding: 1rem var(--gutter) 0;
   display: flex;
@@ -171,7 +180,7 @@ code {
 /* Estructura de página */
 
 .page {
-  max-width: 72rem;
+  max-width: var(--page-max);
   margin: 0 auto;
   padding: 2rem var(--gutter) 3rem;
 }
@@ -198,7 +207,7 @@ code {
 }
 
 .site-footer {
-  max-width: 72rem;
+  max-width: var(--page-max);
   margin: 0 auto;
   padding: 1.5rem var(--gutter) 2.5rem;
   color: var(--muted);
@@ -924,6 +933,94 @@ code {
 }
 
 .battles__more {
-  margin: auto 0 0;
-  padding-top: 1rem;
+  margin: 0;
+  padding-top: 0.75rem;
+}
+
+/* Pantallas anchas: las cuatro cajas caben juntas en una pantalla y cada una es más ancha que alta.
+   La cuadrícula mide casi lo que la ventana (con un máximo) y cada fila, la mitad; lo que no cabe
+   en una caja se desplaza dentro de ella, sin romper la forma. */
+@media (min-width: 62rem) {
+  .board {
+    height: clamp(30rem, calc(100dvh - 2rem), 56rem);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+
+  .panel {
+    min-height: 0;
+    overflow: hidden;
+    padding: 1rem 1.25rem;
+  }
+
+  .panel h2 {
+    margin-bottom: 0.6rem;
+    font-size: 1.2rem;
+  }
+
+  .panel__head h2 {
+    margin-bottom: 0;
+  }
+
+  .board__chat,
+  .board__battles {
+    min-height: 0;
+  }
+
+  /* Meta: marcador y ruta a la izquierda, lista de premios a la derecha */
+  .board__goal .goal {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: 1.75rem;
+  }
+
+  .board__goal .goal > * {
+    min-width: 0;
+  }
+
+  .board__goal .goal__now {
+    font-size: 2.2rem;
+  }
+
+  .board__goal .rewards {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    min-height: 0;
+    margin: 0;
+    overflow-y: auto;
+  }
+
+  .board__goal .rewards__item {
+    padding: 0.3rem 0;
+  }
+
+  /* Directo y chat: rellenan la caja; el vídeo se centra con bandas negras a los lados */
+  .stream-slot {
+    aspect-ratio: auto;
+    min-height: 0;
+  }
+
+  .chat {
+    min-height: 0;
+  }
+
+  /* Combates: cómo se juega a un lado, lo que pasa ahora al otro */
+  .battles {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    column-gap: 1.75rem;
+  }
+
+  .battles__live {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .battles__live h3:first-child {
+    margin-top: 0;
+  }
 }
