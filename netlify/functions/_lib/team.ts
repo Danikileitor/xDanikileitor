@@ -60,3 +60,13 @@ export function awardPokemon(
   }
   return { team: state.team, box: [...state.box, awarded], awardCount, awarded };
 }
+
+/** Regalo de bienvenida: un Pokémon de tier C que no cuenta para el calendario de premios por puntos. */
+export function giftPokemon(
+  state: TeamState,
+  pool: PokemonSpecies[],
+  rng: () => number,
+): TeamState & { awarded: OwnedPokemon } {
+  const result = awardPokemon({ ...state, awardCount: 0 }, pool, rng);
+  return { ...result, awardCount: state.awardCount };
+}

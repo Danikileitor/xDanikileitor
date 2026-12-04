@@ -138,6 +138,37 @@ export async function fetchFollowerCount(
   return body.total ?? 0;
 }
 
+export interface Follower {
+  id: string;
+  login: string;
+  displayName: string;
+}
+
+/** Todos los followers actuales, página a página (100 por página). Requiere moderator:read:followers. */
+export async function fetchAllFollowers(
+  ctx: { accessToken: string; clientId: string; broadcasterId: string },
+  fetchFn: typeof fetch = fetch,
+  maxPages = 200,
+): Promise<Follower[]> {
+  const followers: Follower[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < maxPages; page++) {
+    const after = cursor ? `&after=${encodeURIComponent(cursor)}` : '';
+    const res = await fetchFn(`${HELIX}/channels/followers?broadcaster_id=${ctx.broadcasterId}&first=100${after}`, {
+      headers: { Authorization: `Bearer ${ctx.accessToken}`, 'Client-Id': ctx.clientId },
+    });
+    if (!res.ok) return failure(res, 'Lista de followers');
+    const body = (await res.json()) as {
+      data?: { user_id: string; user_login: string; user_name: string }[];
+      pagination?: { cursor?: string };
+    };
+    for (const f of body.data ?? []) followers.push({ id: f.user_id, login: f.user_login, displayName: f.user_name });
+    cursor = body.pagination?.cursor;
+    if (!cursor) break;
+  }
+  return followers;
+}
+
 export async function sendChatMessage(
   ctx: {
     getSender: () => Promise<{ accessToken: string; userId: string }>;

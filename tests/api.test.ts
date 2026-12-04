@@ -9,7 +9,7 @@ import {
   searchPrefix,
   splitBattles,
 } from '../netlify/functions/_lib/queries';
-import { fetchFollowerCount } from '../netlify/functions/_lib/twitchApi';
+import { fetchAllFollowers, fetchFollowerCount } from '../netlify/functions/_lib/twitchApi';
 import { defaultConfig } from '../netlify/functions/_lib/config';
 import type { BattleDoc, OwnedPokemon, UserDoc } from '../shared/types';
 
@@ -242,5 +242,42 @@ describe('fetchFollowerCount', () => {
     await expect(
       fetchFollowerCount({ accessToken: 't', clientId: 'c', broadcasterId: 'b' }, fetchFn),
     ).rejects.toThrow(/401/);
+  });
+});
+
+describe('fetchAllFollowers', () => {
+  const ctx = { accessToken: 'tok', clientId: 'c', broadcasterId: 'b1' };
+  const page = (ids: string[], cursor?: string) => ({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      total: 3,
+      data: ids.map((id) => ({ user_id: `id-${id}`, user_login: id, user_name: id.toUpperCase() })),
+      pagination: cursor ? { cursor } : {},
+    }),
+  });
+
+  it('follows the pagination cursor until the last page', async () => {
+    const urls: string[] = [];
+    const pages = [page(['a', 'b'], 'next1'), page(['c'])];
+    const fetchFn = (async (url: string) => {
+      urls.push(url);
+      return pages.shift();
+    }) as unknown as typeof fetch;
+
+    const followers = await fetchAllFollowers(ctx, fetchFn);
+
+    expect(followers).toEqual([
+      { id: 'id-a', login: 'a', displayName: 'A' },
+      { id: 'id-b', login: 'b', displayName: 'B' },
+      { id: 'id-c', login: 'c', displayName: 'C' },
+    ]);
+    expect(urls[0]).toBe('https://api.twitch.tv/helix/channels/followers?broadcaster_id=b1&first=100');
+    expect(urls[1]).toBe('https://api.twitch.tv/helix/channels/followers?broadcaster_id=b1&first=100&after=next1');
+  });
+
+  it('throws when Helix answers with an error', async () => {
+    const fetchFn = (async () => ({ ok: false, status: 401, text: async () => 'nope' })) as unknown as typeof fetch;
+    await expect(fetchAllFollowers(ctx, fetchFn)).rejects.toThrow(/401/);
   });
 });

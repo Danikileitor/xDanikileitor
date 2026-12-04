@@ -36,6 +36,10 @@ export function EconomyGuide({ affiliate }: { affiliate: boolean }) {
         shiny. Los puntos no se gastan. Con los 6 huecos del equipo llenos, el nuevo sustituye al de menor BST si es
         mejor; si no, se guarda en tu caja.
       </p>
+      <p className="economy__note">
+        Si sigues el canal y aún no tienes ningún Pokémon, recibes uno de regalo (tier C), además de los {ECONOMY.follow}{' '}
+        puntos del follow.
+      </p>
     </div>
   );
 }

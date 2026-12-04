@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { awardPokemon, tierForAward } from '../netlify/functions/_lib/team';
+import { awardPokemon, giftPokemon, tierForAward } from '../netlify/functions/_lib/team';
 import type { OwnedPokemon, PokemonSpecies, Tier } from '../shared/types';
 
 const seq = (...values: number[]) => {
@@ -81,5 +81,16 @@ describe('awardPokemon', () => {
 
   it('uses the shiny sprite for shiny pokemon', () => {
     expect(awardPokemon({ team: [], box: [], awardCount: 0 }, pool, seq(0, 0.03)).awarded.sprite).toBe('shiny1.png');
+  });
+});
+
+describe('giftPokemon', () => {
+  const pool = [species(1, 'C', 300), species(2, 'S', 600)];
+
+  it('hands out a tier C Pokémon without using up the award schedule', () => {
+    const r = giftPokemon({ team: [], box: [], awardCount: 0 }, pool, () => 0.5);
+    expect(r.awarded.tier).toBe('C');
+    expect(r.team).toHaveLength(1);
+    expect(r.awardCount).toBe(0);
   });
 });

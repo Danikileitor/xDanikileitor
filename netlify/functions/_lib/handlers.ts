@@ -6,7 +6,7 @@ import { parseCommand, type ParsedCommand } from './commands';
 import { countEmotes } from './emotes';
 import { bitsPoints, pokemonOwed, scoreChatMessage } from './points';
 import type { Repo } from './repo';
-import { awardPokemon } from './team';
+import { awardPokemon, giftPokemon } from './team';
 
 export interface Deps {
   repo: Repo;
@@ -90,6 +90,70 @@ async function grantPoints(deps: Deps, user: UserDoc, amount: number): Promise<s
   return messages;
 }
 
+/** Regalo para quien sigue el canal y aún no tiene ningún Pokémon. No guarda: devuelve los anuncios del bot. */
+async function giftIfEmpty(deps: Deps, user: UserDoc): Promise<string[]> {
+  if (user.team.length + user.box.length > 0) return [];
+  const pool = await deps.repo.getPool();
+  if (pool.length === 0) return []; // se entregará en la siguiente ocasión
+  const result = giftPokemon({ team: user.team, box: user.box, awardCount: user.awardCount }, pool, deps.rng);
+  user.team = result.team;
+  user.box = result.box;
+  const shiny = result.awarded.shiny ? ' ✨shiny' : '';
+  return [`🎁 @${user.displayName} recibe a ${result.awarded.name}${shiny} de regalo por seguir el canal`];
+}
+
+/** Recompensas de un follower: los puntos del follow (una vez) y el regalo si sigue sin Pokémon. */
+async function rewardFollower(deps: Deps, user: UserDoc): Promise<string[]> {
+  const messages: string[] = [];
+  if (!user.followed) {
+    user.followed = true;
+    messages.push(...(await grantPoints(deps, user, ECONOMY.follow)));
+  }
+  messages.push(...(await giftIfEmpty(deps, user)));
+  return messages;
+}
+
+export interface FollowerRewardsResult {
+  processed: number;
+  rewarded: number;
+  finished: boolean;
+}
+
+/**
+ * Da a los followers que ya lo eran todo lo que les corresponde: los puntos del follow y un Pokémon si no tienen.
+ * Se puede repetir sin riesgo (quien ya cobró no cobra de nuevo). Con `deadline` (ms) se detiene a tiempo para no
+ * pasar el límite de la función; `finished: false` indica que hay que volver a lanzarlo. Solo habla una vez, al final.
+ */
+export async function grantFollowerRewards(
+  deps: Deps,
+  followers: { id: string; login: string; displayName: string }[],
+  deadline = Infinity,
+): Promise<FollowerRewardsResult> {
+  let processed = 0;
+  let rewarded = 0;
+  for (const f of followers) {
+    if (deps.now() >= deadline) return await finish(false);
+    let changed = false;
+    await updateUser(deps, f.id, f.login, f.displayName, async (u) => {
+      const wasFollowed = u.followed;
+      const had = u.team.length + u.box.length;
+      await rewardFollower(deps, u);
+      changed = !wasFollowed || u.team.length + u.box.length > had;
+      return []; // sin anuncios individuales: solo el resumen final
+    });
+    processed += 1;
+    if (changed) rewarded += 1;
+  }
+  return await finish(true);
+
+  async function finish(done: boolean): Promise<FollowerRewardsResult> {
+    if (rewarded > 0) {
+      await announce(deps, `🎁 ${rewarded} followers de siempre han recibido sus recompensas de follow. ¡Mirad vuestro equipo!`);
+    }
+    return { processed, rewarded, finished: done };
+  }
+}
+
 async function onChatMessage(deps: Deps, event: any) {
   const config = await deps.repo.getConfig();
   const login = String(event.chatter_user_login ?? '').toLowerCase();
@@ -104,13 +168,14 @@ async function onChatMessage(deps: Deps, event: any) {
     event.chatter_user_id,
     login,
     event.chatter_user_name ?? login,
-    (u) => {
+    async (u) => {
+      const gift = u.followed ? await giftIfEmpty(deps, u) : [];
       const scored = scoreChatMessage({ now: deps.now(), lastScoredAt: u.lastScoredAt, emoteCount, isBot: false });
-      if (scored.scoredAt === null) return [];
+      if (scored.scoredAt === null) return gift;
       u.messages += 1;
       u.emotes += Math.min(emoteCount, MAX_EMOTES_PER_MESSAGE);
       u.lastScoredAt = scored.scoredAt;
-      return grantPoints(deps, u, scored.points);
+      return [...gift, ...(await grantPoints(deps, u, scored.points))];
     },
   );
   await announceAll(deps, messages);
@@ -135,7 +200,7 @@ async function runCommand(deps: Deps, user: UserDoc, command: ParsedCommand) {
     if (!result.ok) {
       const reasons = {
         self: `${me}, no puedes retarte a ti mismo.`,
-        no_team: `${me}, aún no tienes ningún Pokémon: consigue 500 puntos para el primero.`,
+        no_team: `${me}, aún no tienes ningún Pokémon: sigue el canal para recibir uno de regalo o consigue 500 puntos.`,
         opponent_no_team: `${me}, @${command.target} todavía no tiene Pokémon.`,
         unknown_opponent: `${me}, no conozco a @${command.target}.`,
         already_open: `${me}, ya tienes un reto abierto.`,
@@ -206,9 +271,7 @@ async function route(deps: Deps, type: string, event: any): Promise<void> {
 
     case 'channel.follow': {
       const { messages } = await updateUser(deps, event.user_id, event.user_login, event.user_name, (u) => {
-        if (u.followed) return [];
-        u.followed = true;
-        return grantPoints(deps, u, ECONOMY.follow);
+        return rewardFollower(deps, u);
       });
       return announceAll(deps, messages);
     }

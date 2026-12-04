@@ -15,8 +15,8 @@ export function tokenStore(db: Db) {
   return createMongoTokenStore(db, key);
 }
 
-/** Total de followers leído de Helix con el token del streamer (se renueva si caduca). */
-export async function liveFollowerCount(db: Db): Promise<number> {
+/** Token del streamer listo para usar (se renueva si caduca). */
+export async function broadcasterAccess(db: Db) {
   const { clientId, clientSecret } = oauthConfig();
   const broadcasterId = process.env.TWITCH_BROADCASTER_ID;
   if (!broadcasterId) throw new Error('Falta TWITCH_BROADCASTER_ID');
@@ -27,7 +27,12 @@ export async function liveFollowerCount(db: Db): Promise<number> {
     token = await refreshAccessToken(token, { clientId, clientSecret, now: Date.now() });
     await store.put('broadcaster', token);
   }
-  return fetchFollowerCount({ accessToken: token.accessToken, clientId, broadcasterId });
+  return { accessToken: token.accessToken, clientId, broadcasterId };
+}
+
+/** Total de followers leído de Helix con el token del streamer. */
+export async function liveFollowerCount(db: Db): Promise<number> {
+  return fetchFollowerCount(await broadcasterAccess(db));
 }
 
 /** Función con la que el bot escribe en el chat: usa la cuenta `bot` si existe y, si no, la del streamer. */

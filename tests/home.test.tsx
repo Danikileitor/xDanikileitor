@@ -87,6 +87,11 @@ describe('points guide', () => {
     expect(await screen.findByRole('heading', { name: 'Cómo se ganan puntos' })).toBeTruthy();
     expect(await screen.findByText('Mensaje en el chat')).toBeTruthy();
   });
+
+  it('tells followers about the free Pokémon', async () => {
+    renderApp('/buscar');
+    expect(await screen.findByText(/regalo/i)).toBeTruthy();
+  });
 });
 
 describe('page width', () => {

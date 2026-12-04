@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { handleNotification } from '../netlify/functions/_lib/handlers';
+import { grantFollowerRewards, handleNotification } from '../netlify/functions/_lib/handlers';
 import type { OwnedPokemon, PokemonSpecies, PokemonType, UserDoc } from '../shared/types';
 import { createMemoryRepo } from './helpers/memoryRepo';
 
@@ -251,5 +251,96 @@ describe('handleNotification: concurrency and failures', () => {
     await t.send('channel.chat.message', chat('ana', 'otra vez'));
     expect(t.users.get('id-ana')?.points).toBe(501);
     expect(t.users.get('id-ana')?.team).toHaveLength(1);
+  });
+});
+
+describe('follower gift', () => {
+  it('gives a new follower a free Pokémon on top of the 100 points', async () => {
+    const t = setup();
+    await t.send('channel.follow', { user_id: 'id-bea', user_login: 'bea', user_name: 'bea' });
+    const bea = t.users.get('id-bea')!;
+    expect(bea.points).toBe(100);
+    expect(bea.team).toHaveLength(1);
+    expect(bea.awardCount).toBe(0);
+    expect(t.said.some((s) => s.includes('regalo') && s.includes('mon-c'))).toBe(true);
+  });
+
+  it('does not gift a second Pokémon to a follower who already has one', async () => {
+    const t = setup({ users: [userDoc('ana', [mon('pika', 'electric')])] });
+    await t.send('channel.follow', { user_id: 'id-ana', user_login: 'ana', user_name: 'ana' });
+    expect(t.users.get('id-ana')!.team).toHaveLength(1);
+  });
+
+  it('does not gift again when the same follow arrives twice', async () => {
+    const t = setup();
+    const follow = { user_id: 'id-bea', user_login: 'bea', user_name: 'bea' };
+    await t.send('channel.follow', follow);
+    await t.send('channel.follow', follow);
+    expect(t.users.get('id-bea')!.team).toHaveLength(1);
+  });
+
+  it('gifts a known follower without Pokémon the first time they chat', async () => {
+    const t = setup({ users: [{ ...userDoc('cy'), followed: true }] });
+    await t.send('channel.chat.message', chat('cy', 'hola'));
+    expect(t.users.get('id-cy')!.team).toHaveLength(1);
+  });
+
+  it('does not gift chatters who are not known followers', async () => {
+    const t = setup();
+    await t.send('channel.chat.message', chat('dan', 'hola'));
+    expect(t.users.get('id-dan')!.team).toHaveLength(0);
+  });
+
+  it('lets a follower without Pokémon use !combate once the gift is in', async () => {
+    const t = setup({ users: [{ ...userDoc('cy'), followed: true }, userDoc('eli', [mon('pika', 'electric')])] });
+    await t.send('channel.chat.message', chat('cy', '!combate @eli'));
+    expect(t.said.some((s) => s.includes('reta a'))).toBe(true);
+  });
+});
+
+describe('grantFollowerRewards (existing followers)', () => {
+  const followers = [
+    { id: 'id-ana', login: 'ana', displayName: 'ana' },
+    { id: 'id-bea', login: 'bea', displayName: 'bea' },
+  ];
+
+  it('gives every old follower the follow points and a Pokémon, without spamming the chat', async () => {
+    const t = setup({ users: [userDoc('ana', [mon('pika', 'electric')], 30)] });
+    const result = await grantFollowerRewards(t.deps, followers);
+    const ana = t.users.get('id-ana')!;
+    const bea = t.users.get('id-bea')!;
+    expect(ana.points).toBe(130);
+    expect(ana.followed).toBe(true);
+    expect(ana.team).toHaveLength(1); // ya tenía Pokémon: no se le regala otro
+    expect(bea.points).toBe(100);
+    expect(bea.team).toHaveLength(1);
+    expect(result).toEqual({ processed: 2, rewarded: 2, finished: true });
+    expect(t.said).toHaveLength(1);
+    expect(t.said[0]).toContain('2');
+  });
+
+  it('delivers the Pokémon that the follow points make due', async () => {
+    const t = setup({ users: [{ ...userDoc('ana', [mon('pika', 'electric')], 450), awardCount: 0 }] });
+    await grantFollowerRewards(t.deps, [followers[0]]);
+    const ana = t.users.get('id-ana')!;
+    expect(ana.points).toBe(550);
+    expect(ana.team).toHaveLength(2);
+  });
+
+  it('is safe to run twice: nobody is paid again', async () => {
+    const t = setup();
+    await grantFollowerRewards(t.deps, followers);
+    const second = await grantFollowerRewards(t.deps, followers);
+    expect(second).toEqual({ processed: 2, rewarded: 0, finished: true });
+    expect(t.users.get('id-bea')!.points).toBe(100);
+    expect(t.users.get('id-bea')!.team).toHaveLength(1);
+    expect(t.said).toHaveLength(1); // solo el resumen de la primera pasada
+  });
+
+  it('stops at the deadline and reports it is not finished', async () => {
+    const t = setup();
+    const result = await grantFollowerRewards(t.deps, followers, t.deps.now() - 1);
+    expect(result.finished).toBe(false);
+    expect(result.processed).toBe(0);
   });
 });

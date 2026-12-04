@@ -82,7 +82,14 @@ Descarga de PokéAPI las especies base de la Pokédex nacional (sin formas) y la
    ```
 
    La respuesta lista cada suscripción como `creada` o `ya existía`. Puedes repetirlo cuando quieras. Twitch comprueba que tu URL responde, así que el sitio ya tiene que estar desplegado.
-3. Escribe en tu chat desde otra cuenta y mira **Netlify → Logs → Functions → `twitch-eventsub`**. Después de un mensaje, esa cuenta debería aparecer en `/rankings`.
+3. Da sus recompensas a los followers que ya lo eran (+100 puntos del follow y un Pokémon de regalo si no tienen ninguno):
+
+   ```bash
+   curl -X POST -H "Authorization: Bearer TU_ADMIN_SECRET" https://TU-SITIO.netlify.app/api/backfill-followers
+   ```
+
+   Responde `finished: true` cuando ha terminado; si dice `false`, vuelve a lanzarlo. Se puede repetir sin riesgo: nadie cobra dos veces. Los followers nuevos reciben todo esto solos al dar follow.
+4. Escribe en tu chat desde otra cuenta y mira **Netlify → Logs → Functions → `twitch-eventsub`**. Después de un mensaje, esa cuenta debería aparecer en `/rankings`.
 
 ## Cambiar la configuración
 
