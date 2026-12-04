@@ -30,8 +30,13 @@
 }
 
 /* Ancho de página: normal, y más ancho en el inicio (Layout pone frame--wide). */
+/* El marco ocupa como mínimo toda la ventana y el pie se queda abajo aunque haya poco contenido. */
 .frame {
   --page-max: 72rem;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
 }
 
 .frame--wide {
@@ -137,6 +142,7 @@ code {
 /* Cabecera */
 
 .site-header {
+  width: 100%;
   max-width: var(--page-max);
   margin: 0 auto;
   padding: 1rem var(--gutter) 0;
@@ -185,6 +191,7 @@ code {
 /* Estructura de página */
 
 .page {
+  width: 100%;
   max-width: var(--page-max);
   margin: 0 auto;
   padding: 2rem var(--gutter) 3rem;
@@ -212,8 +219,9 @@ code {
 }
 
 .site-footer {
+  width: 100%;
   max-width: var(--page-max);
-  margin: 0 auto;
+  margin: auto auto 0;
   padding: 1.5rem var(--gutter) 2.5rem;
   color: var(--muted);
   font-size: 0.9rem;
