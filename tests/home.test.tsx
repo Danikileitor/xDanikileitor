@@ -1,0 +1,106 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../src/App';
+import { SocialLinks } from '../src/components/SocialLinks';
+
+vi.mock('../src/lib/api', () => ({
+  getMeta: vi.fn(async () => ({
+    goal: 100,
+    current: 27,
+    affiliate: false,
+    milestones: [5, 15, 25, 40, 55, 75, 100].map((at) => ({ at, reward: `premio ${at}`, reached: at <= 27 })),
+  })),
+  getBattles: vi.fn(async () => ({ active: [], pending: [], recent: [] })),
+  getRanking: vi.fn(async () => []),
+  searchUsers: vi.fn(async () => []),
+  getProfile: vi.fn(async () => null),
+}));
+
+afterEach(cleanup);
+
+function renderApp(path = '/') {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
+  );
+}
+
+const streamFrame = () => screen.queryByTitle('Directo de xDanikileitor') as HTMLIFrameElement | null;
+const modeOf = (frame: HTMLElement) => frame.closest('[data-mode]')?.getAttribute('data-mode');
+
+describe('SocialLinks', () => {
+  it('shows an icon next to every network and keeps the accessible name', () => {
+    render(<SocialLinks />);
+    for (const name of ['Twitch', 'YouTube', 'X', 'Instagram', 'GitHub', 'Todos mis enlaces']) {
+      const link = screen.getByRole('link', { name });
+      expect(link.querySelector('svg path')).toBeTruthy();
+      expect(link.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    }
+  });
+});
+
+describe('Home layout', () => {
+  it('puts goal, stream, chat and battles in a four-panel board', () => {
+    renderApp('/');
+    const board = screen.getByTestId('board');
+    const panels = within(board).getAllByRole('region');
+    expect(panels.map((p) => within(p).getByRole('heading', { level: 2 }).textContent)).toEqual([
+      'Meta de followers',
+      'Directo en Twitch',
+      'Chat en tiempo real',
+      'Zona de combate',
+    ]);
+  });
+
+  it('embeds the Twitch chat for the channel', () => {
+    renderApp('/');
+    const chat = screen.getByTitle('Chat de Twitch') as HTMLIFrameElement;
+    expect(chat.src).toContain('https://www.twitch.tv/embed/xdanikileitor/chat');
+    expect(chat.src).toContain('parent=localhost');
+  });
+});
+
+describe('persistent stream', () => {
+  it('shows the stream big on the home page', () => {
+    renderApp('/');
+    const frame = streamFrame()!;
+    expect(frame.src).toContain('https://player.twitch.tv/');
+    expect(frame.src).toContain('channel=xdanikileitor');
+    expect(frame.src).toContain('parent=localhost');
+    expect(frame.src).toContain('muted=true');
+    expect(modeOf(frame)).toBe('home');
+  });
+
+  it('shrinks to the corner on other pages', () => {
+    renderApp('/rankings');
+    expect(modeOf(streamFrame()!)).toBe('mini');
+  });
+
+  it('keeps the very same player when moving between pages', () => {
+    renderApp('/');
+    const before = streamFrame()!;
+    fireEvent.click(screen.getByRole('link', { name: 'Rankings' }));
+    const after = streamFrame()!;
+    expect(after).toBe(before);
+    expect(modeOf(after)).toBe('mini');
+    fireEvent.click(screen.getByRole('link', { name: 'Inicio' }));
+    expect(streamFrame()).toBe(before);
+    expect(modeOf(before)).toBe('home');
+  });
+
+  it('can be closed from the corner, and comes back on the home page', () => {
+    renderApp('/rankings');
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar el directo' }));
+    expect(streamFrame()).toBeNull();
+    fireEvent.click(screen.getByRole('link', { name: 'Inicio' }));
+    expect(streamFrame()).not.toBeNull();
+  });
+
+  it('has no close button while it is big on the home page', () => {
+    renderApp('/');
+    expect(screen.queryByRole('button', { name: 'Cerrar el directo' })).toBeNull();
+  });
+});

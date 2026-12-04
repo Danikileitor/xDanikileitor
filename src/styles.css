@@ -123,7 +123,7 @@ code {
 /* Cabecera */
 
 .site-header {
-  max-width: 64rem;
+  max-width: 72rem;
   margin: 0 auto;
   padding: 1rem var(--gutter) 0;
   display: flex;
@@ -171,7 +171,7 @@ code {
 /* Estructura de página */
 
 .page {
-  max-width: 64rem;
+  max-width: 72rem;
   margin: 0 auto;
   padding: 2rem var(--gutter) 3rem;
 }
@@ -198,7 +198,7 @@ code {
 }
 
 .site-footer {
-  max-width: 64rem;
+  max-width: 72rem;
   margin: 0 auto;
   padding: 1.5rem var(--gutter) 2.5rem;
   color: var(--muted);
@@ -435,7 +435,9 @@ code {
 }
 
 .socials a {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   padding: 0.5rem 1rem;
   border: 2px solid var(--ink);
   border-radius: 999px;
@@ -737,4 +739,191 @@ code {
   .route__fill {
     animation: none;
   }
+}
+
+/* Inicio: redes bajo el título */
+
+.hero__follow {
+  margin-top: 1.75rem;
+}
+
+.hero__follow-label {
+  margin: 0 0 0.6rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.socials__icon {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+}
+
+/* Inicio: cuadrícula de cuatro paneles (2×2 en pantallas anchas, una columna en móvil con el directo primero) */
+
+.board {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 2.5rem;
+}
+
+@media (min-width: 62rem) {
+  .board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 61.99rem) {
+  .board__stream {
+    order: -1;
+  }
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 1.25rem;
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+}
+
+.panel h2 {
+  font-size: 1.3rem;
+}
+
+.panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.panel__head h2 {
+  margin: 0;
+}
+
+.button--small {
+  padding: 0.4rem 0.9rem;
+  font-size: 0.9rem;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+/* Meta dentro de su panel: lista de premios más compacta */
+
+.panel .goal__count {
+  margin-top: 0;
+}
+
+.panel .rewards {
+  margin-top: 1rem;
+}
+
+.panel .rewards__item {
+  grid-template-columns: 7.5rem 1fr auto;
+  align-items: center;
+  padding: 0.45rem 0;
+}
+
+.panel .rewards__at {
+  white-space: nowrap;
+}
+
+.panel .rewards__done {
+  grid-column: auto;
+}
+
+/* Directo: el reproductor real (.stream) se coloca encima de este hueco */
+
+.stream-slot {
+  flex: 1 1 auto;
+  min-height: 15rem;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border-radius: 10px;
+}
+
+.stream {
+  z-index: 15;
+  background: #000;
+  overflow: hidden;
+}
+
+.stream[data-mode='home'] {
+  position: absolute;
+  border-radius: 10px;
+}
+
+.stream[data-mode='mini'] {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  width: min(20rem, 55vw);
+  aspect-ratio: 16 / 9;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+}
+
+.stream__frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.stream__close {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.65);
+  color: #fff;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.stream__close:hover {
+  background: rgb(0 0 0 / 0.85);
+}
+
+/* Chat y combates */
+
+.board__chat,
+.board__battles {
+  min-height: 28rem;
+}
+
+.chat {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 22rem;
+  border: 0;
+  border-radius: 10px;
+  background: var(--soft);
+}
+
+.steps {
+  margin: 0 0 0.5rem;
+  padding-left: 1.2rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.battles h3 {
+  margin: 1.25rem 0 0.4rem;
+  font-size: 1rem;
+}
+
+.battles__more {
+  margin: auto 0 0;
+  padding-top: 1rem;
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
+import { StreamPlayer, StreamProvider } from '../lib/stream';
 import { applyTheme, currentTheme, type Theme } from '../lib/theme';
 
 const NAV = [
@@ -28,7 +29,7 @@ function ThemeButton() {
 
 export function Layout() {
   return (
-    <>
+    <StreamProvider>
       <a className="skip" href="#contenido">
         Saltar al contenido
       </a>
@@ -54,12 +55,14 @@ export function Layout() {
         <Outlet />
       </main>
 
+      <StreamPlayer />
+
       <footer className="site-footer">
         <p>
           Proyecto de fans de xDanikileitor. Datos y sprites de PokéAPI. No está afiliado a Nintendo, Game Freak ni
           Twitch.
         </p>
       </footer>
-    </>
+    </StreamProvider>
   );
 }

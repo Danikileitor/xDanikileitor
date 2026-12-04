@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+
 export type Theme = 'dark' | 'light';
 
 const STORAGE_KEY = 'theme';
@@ -32,4 +34,15 @@ export function applyTheme(theme: Theme): void {
   } catch {
     // sin almacenamiento: el tema no se recuerda
   }
+}
+
+/** Tema actual como estado de React: se actualiza cuando cambia `data-theme` en la página. */
+export function useTheme(): Theme {
+  const [theme, setTheme] = useState<Theme>(currentTheme);
+  useEffect(() => {
+    const observer = new MutationObserver(() => setTheme(currentTheme()));
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => observer.disconnect();
+  }, []);
+  return theme;
 }
