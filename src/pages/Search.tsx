@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { EconomyGuide } from '../components/EconomyGuide';
-import { getMeta, searchUsers } from '../lib/api';
-import { usePolling } from '../lib/usePolling';
+import { ViewerShell } from '../components/ViewerShell';
+import { searchUsers } from '../lib/api';
 
 type Result = { login: string; displayName: string };
 
@@ -11,8 +10,6 @@ export function Search() {
   const [results, setResults] = useState<Result[] | null>(null);
   const [failed, setFailed] = useState(false);
   const clean = query.trim().replace(/^@/, '');
-  const fetchMeta = useCallback(getMeta, []);
-  const { data: meta } = usePolling(fetchMeta, 60_000);
 
   useEffect(() => {
     if (clean.length < 2) {
@@ -39,9 +36,9 @@ export function Search() {
   }, [clean]);
 
   return (
-    <>
+    <ViewerShell>
       <h1>Buscar viewers</h1>
-      <p className="lead">Escribe el nombre de un viewer para ver su equipo de 6 Pokémon y su caja.</p>
+      <p className="lead">Escribe el nombre de un viewer para ver su equipo de 6 Pokémon y sus puntos.</p>
 
       <label className="field" htmlFor="buscar">
         Nombre de usuario
@@ -72,11 +69,6 @@ export function Search() {
           </ul>
         )}
       </div>
-
-      <section className="section" aria-labelledby="guide-title">
-        <h2 id="guide-title">Cómo se ganan puntos</h2>
-        <EconomyGuide affiliate={meta?.affiliate ?? false} />
-      </section>
-    </>
+    </ViewerShell>
   );
 }

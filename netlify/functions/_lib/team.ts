@@ -3,10 +3,41 @@ import type { OwnedPokemon, PokemonSpecies, Tier } from '../../../shared/types';
 
 const TEAM_SIZE = 6;
 
+const TIER_ORDER: Tier[] = ['C', 'B', 'A', 'S', 'Z'];
+
 interface TeamState {
   team: OwnedPokemon[];
-  box: OwnedPokemon[];
   awardCount: number;
+}
+
+export interface AwardResult extends TeamState {
+  /** El Pokémon que acaba de entrar al equipo, o null si no había nada que mejorar. */
+  awarded: OwnedPokemon | null;
+  /** Si el premio fue una mejora, el Pokémon al que sustituye. */
+  upgradedFrom?: OwnedPokemon;
+}
+
+const nextTier = (tier: Tier): Tier | null => TIER_ORDER[TIER_ORDER.indexOf(tier) + 1] ?? null;
+
+function pickSpecies(pool: PokemonSpecies[], tier: Tier, takenIds: Set<number>, rng: () => number): PokemonSpecies {
+  const inTier = pool.filter((s) => s.tier === tier);
+  const candidates = inTier.length > 0 ? inTier : pool;
+  const fresh = candidates.filter((s) => !takenIds.has(s.id));
+  const choices = fresh.length > 0 ? fresh : candidates;
+  return choices[Math.floor(rng() * choices.length)];
+}
+
+function own(species: PokemonSpecies, shiny: boolean): OwnedPokemon {
+  return {
+    speciesId: species.id,
+    name: species.name,
+    types: species.types,
+    bst: species.bst,
+    tier: species.tier,
+    shiny,
+    sprite: shiny ? species.shinySprite : species.sprite,
+    obtainedAt: Date.now(),
+  };
 }
 
 export function tierForAward(awardIndex: number, rng: () => number): Tier {
@@ -17,48 +48,31 @@ export function tierForAward(awardIndex: number, rng: () => number): Tier {
   return rng() < 0.5 ? 'Z' : 'S';
 }
 
-export function awardPokemon(
-  state: TeamState,
-  pool: PokemonSpecies[],
-  rng: () => number,
-): TeamState & { awarded: OwnedPokemon } {
+/**
+ * Premio por puntos. Con hueco libre entra un Pokémon nuevo (según el nº de premio). Con el equipo completo no hay
+ * caja: se mejora al azar uno de los miembros que no estén ya en el tier máximo, subiéndolo un tier. Un shiny sigue
+ * siéndolo al mejorar. Si todo el equipo está al máximo no cambia nada, pero el premio se da por entregado.
+ */
+export function awardPokemon(state: TeamState, pool: PokemonSpecies[], rng: () => number): AwardResult {
   const awardCount = state.awardCount + 1;
-  const tier = tierForAward(awardCount, rng);
-
-  const inTier = pool.filter((s) => s.tier === tier);
-  const candidates = inTier.length > 0 ? inTier : pool;
   const teamIds = new Set(state.team.map((p) => p.speciesId));
-  const fresh = candidates.filter((s) => !teamIds.has(s.id));
-  const choices = fresh.length > 0 ? fresh : candidates;
-
-  const picked = choices[Math.floor(rng() * choices.length)];
-  const shiny = rng() < SHINY_RATE;
-  const awarded: OwnedPokemon = {
-    speciesId: picked.id,
-    name: picked.name,
-    types: picked.types,
-    bst: picked.bst,
-    tier: picked.tier,
-    shiny,
-    sprite: shiny ? picked.shinySprite : picked.sprite,
-    obtainedAt: Date.now(),
-  };
 
   if (state.team.length < TEAM_SIZE) {
-    return { team: [...state.team, awarded], box: state.box, awardCount, awarded };
+    const species = pickSpecies(pool, tierForAward(awardCount, rng), teamIds, rng);
+    const awarded = own(species, rng() < SHINY_RATE);
+    return { team: [...state.team, awarded], awardCount, awarded };
   }
 
-  let lowestIndex = 0;
-  state.team.forEach((p, i) => {
-    if (p.bst < state.team[lowestIndex].bst) lowestIndex = i;
-  });
-  const lowest = state.team[lowestIndex];
+  const upgradable = state.team
+    .map((p, index) => ({ p, index, to: nextTier(p.tier) }))
+    .filter((c): c is { p: OwnedPokemon; index: number; to: Tier } => c.to !== null && pool.some((s) => s.tier === c.to));
+  if (upgradable.length === 0) return { team: state.team, awardCount, awarded: null };
 
-  if (awarded.bst > lowest.bst) {
-    const team = state.team.map((p, i) => (i === lowestIndex ? awarded : p));
-    return { team, box: [...state.box, lowest], awardCount, awarded };
-  }
-  return { team: state.team, box: [...state.box, awarded], awardCount, awarded };
+  const chosen = upgradable[Math.floor(rng() * upgradable.length)];
+  const species = pickSpecies(pool, chosen.to, teamIds, rng);
+  const awarded = own(species, chosen.p.shiny || rng() < SHINY_RATE);
+  const team = state.team.map((p, i) => (i === chosen.index ? awarded : p));
+  return { team, awardCount, awarded, upgradedFrom: chosen.p };
 }
 
 /** Regalo de bienvenida: un Pokémon de tier C que no cuenta para el calendario de premios por puntos. */
@@ -67,6 +81,7 @@ export function giftPokemon(
   pool: PokemonSpecies[],
   rng: () => number,
 ): TeamState & { awarded: OwnedPokemon } {
-  const result = awardPokemon({ ...state, awardCount: 0 }, pool, rng);
-  return { ...result, awardCount: state.awardCount };
+  const species = pickSpecies(pool, 'C', new Set(state.team.map((p) => p.speciesId)), rng);
+  const awarded = own(species, rng() < SHINY_RATE);
+  return { team: [...state.team, awarded], awardCount: state.awardCount, awarded };
 }

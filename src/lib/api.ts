@@ -30,7 +30,6 @@ export interface Profile {
   wins: number;
   awardCount: number;
   team: OwnedPokemon[];
-  box: OwnedPokemon[];
 }
 
 async function getJson<T>(url: string): Promise<T> {

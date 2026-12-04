@@ -22,7 +22,6 @@ const user = (id: string, team: OwnedPokemon[] = [mon]): UserDoc => ({
   emotes: 0,
   wins: 0,
   team,
-  box: [],
   awardCount: team.length,
   lastScoredAt: null,
   followed: false,

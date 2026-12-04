@@ -37,15 +37,14 @@ export interface PublicProfile {
   wins: number;
   awardCount: number;
   team: OwnedPokemon[];
-  box: OwnedPokemon[];
 }
 
 export function publicProfile(
   user: UserDoc | null,
 ): { status: 200; body: PublicProfile } | { status: 404; body: { error: 'not_found' } } {
   if (!user) return { status: 404, body: { error: 'not_found' } };
-  const { login, displayName, points, messages, emotes, wins, awardCount, team, box } = user;
-  return { status: 200, body: { login, displayName, points, messages, emotes, wins, awardCount, team, box } };
+  const { login, displayName, points, messages, emotes, wins, awardCount, team } = user;
+  return { status: 200, body: { login, displayName, points, messages, emotes, wins, awardCount, team } };
 }
 
 /** Prefijo seguro para buscar logins: minúsculas, solo [a-z0-9_] y al menos 2 caracteres. */

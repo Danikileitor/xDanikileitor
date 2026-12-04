@@ -36,7 +36,6 @@ const userDoc = (login: string, team: OwnedPokemon[] = [], points = 0): UserDoc 
   emotes: 0,
   wins: 0,
   team,
-  box: [],
   awardCount: team.length,
   lastScoredAt: null,
   followed: false,
@@ -441,5 +440,29 @@ describe('live chat feed', () => {
     };
     await handleNotification(deps, 'channel.chat.message', chat('ana', 'hola'), 'feed-fail');
     expect(t.users.get('id-ana')?.points).toBe(1);
+  });
+});
+
+describe('full team upgrade', () => {
+  const pool = [species(1, 'mon-c', 'C', 300), species(2, 'mon-b', 'B', 420), species(3, 'mon-a', 'A', 520), species(4, 'mon-s', 'S', 600)];
+  const six = () => [1, 2, 3, 4, 5, 6].map((i) => ({ ...mon(`m${i}`, 'normal'), speciesId: i, tier: 'C' as const }));
+
+  it('upgrades a member instead of adding a seventh, and announces it', async () => {
+    const t = setup({ pool, users: [{ ...userDoc('ana', six(), 499), awardCount: 0 }] });
+    await t.send('channel.chat.message', chat('ana', 'hola'));
+    const ana = t.users.get('id-ana')!;
+    expect(ana.team).toHaveLength(6);
+    expect(ana.team.some((p) => p.tier === 'B')).toBe(true);
+    expect(ana).not.toHaveProperty('box');
+    expect(t.said.some((s) => s.includes('mejorado'))).toBe(true);
+  });
+
+  it('says so when the whole team is already at the top', async () => {
+    const maxed = six().map((p) => ({ ...p, tier: 'Z' as const }));
+    const t = setup({ pool, users: [{ ...userDoc('ana', maxed, 499), awardCount: 0 }] });
+    await t.send('channel.chat.message', chat('ana', 'hola'));
+    expect(t.users.get('id-ana')!.team).toEqual(maxed);
+    expect(t.users.get('id-ana')!.awardCount).toBe(1);
+    expect(t.said.some((s) => s.includes('máximo'))).toBe(true);
   });
 });

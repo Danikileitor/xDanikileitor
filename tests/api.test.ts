@@ -33,7 +33,6 @@ const user = (login: string, over: Partial<UserDoc> = {}): UserDoc => ({
   emotes: 0,
   wins: 0,
   team: [],
-  box: [],
   awardCount: 0,
   lastScoredAt: 123,
   followed: false,

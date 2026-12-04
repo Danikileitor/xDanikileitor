@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { POINTS_PER_POKEMON } from '../../shared/constants';
 import { PokemonCard } from '../components/PokemonCard';
+import { ViewerShell } from '../components/ViewerShell';
 import { getProfile } from '../lib/api';
 import { usePolling } from '../lib/usePolling';
 
@@ -29,56 +30,62 @@ export function Profile() {
     );
   }
 
-  const toNext = POINTS_PER_POKEMON - (data.points % POINTS_PER_POKEMON);
+  const progress = data.points % POINTS_PER_POKEMON;
+  const missing = POINTS_PER_POKEMON - progress;
   const slots = Array.from({ length: TEAM_SIZE }, (_, i) => data.team[i]);
+  const teamBst = data.team.reduce((sum, p) => sum + p.bst, 0);
+  const fmt = (n: number) => n.toLocaleString('es-ES');
+  const cards = [
+    ['Mensajes enviados', data.messages],
+    ['Emotes enviados', data.emotes],
+    ['Victorias', data.wins],
+    ['Tiradas Pokémon', data.awardCount],
+  ] as const;
 
   return (
-    <>
-      <h1>{data.displayName}</h1>
+    <ViewerShell>
+      <div className="profile__head">
+        <h1>{data.displayName}</h1>
+        <span className="pill">{fmt(data.points)} PTS</span>
+        <span className="pill pill--outline profile__bst">BST total del equipo: {teamBst}</span>
+      </div>
 
-      <dl className="stats">
-        <div>
-          <dt>Puntos</dt>
-          <dd>{data.points.toLocaleString('es-ES')}</dd>
+      <div className="progress">
+        <div className="progress__label">
+          <span>Progreso hacia el próximo Pokémon</span>
+          <span>Faltan {missing} puntos</span>
         </div>
-        <div>
-          <dt>Mensajes</dt>
-          <dd>{data.messages.toLocaleString('es-ES')}</dd>
+        <div
+          className="progress__bar"
+          role="progressbar"
+          aria-label="Progreso hacia el próximo Pokémon"
+          aria-valuemin={0}
+          aria-valuemax={POINTS_PER_POKEMON}
+          aria-valuenow={progress}
+        >
+          <div className="progress__fill" style={{ width: `${(progress / POINTS_PER_POKEMON) * 100}%` }} />
         </div>
-        <div>
-          <dt>Emotes</dt>
-          <dd>{data.emotes.toLocaleString('es-ES')}</dd>
-        </div>
-        <div>
-          <dt>Victorias</dt>
-          <dd>{data.wins.toLocaleString('es-ES')}</dd>
-        </div>
+      </div>
+
+      <dl className="stat-cards">
+        {cards.map(([label, value]) => (
+          <div key={label} className="stat-card">
+            <dt>{label}</dt>
+            <dd>{fmt(value)}</dd>
+          </div>
+        ))}
       </dl>
-      <p className="lead">
-        Le faltan {toNext} puntos para su siguiente Pokémon.
-      </p>
 
       <section className="section" aria-labelledby="team-title">
-        <h2 id="team-title">Equipo</h2>
-        <div className="box">
+        <h2 id="team-title">
+          Equipo Pokémon ({data.team.length} / {TEAM_SIZE})
+        </h2>
+        <div className="team">
           {slots.map((p, i) => (
             <PokemonCard key={p ? `${p.speciesId}-${p.obtainedAt}` : `empty-${i}`} pokemon={p} />
           ))}
         </div>
       </section>
-
-      <section className="section" aria-labelledby="box-title">
-        <h2 id="box-title">Caja</h2>
-        {data.box.length === 0 ? (
-          <p className="empty">La caja está vacía. Aquí van los Pokémon que no entran en el equipo.</p>
-        ) : (
-          <div className="box">
-            {data.box.map((p) => (
-              <PokemonCard key={`${p.speciesId}-${p.obtainedAt}`} pokemon={p} />
-            ))}
-          </div>
-        )}
-      </section>
-    </>
+    </ViewerShell>
   );
 }

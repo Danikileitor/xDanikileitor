@@ -36,7 +36,6 @@ export interface UserDoc {
   emotes: number;
   wins: number;
   team: OwnedPokemon[];
-  box: OwnedPokemon[];
   awardCount: number;
   lastScoredAt: number | null;
   followed: boolean;

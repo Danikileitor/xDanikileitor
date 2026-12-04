@@ -50,7 +50,6 @@ function newUser(id: string, login: string, displayName: string, now: number): U
     emotes: 0,
     wins: 0,
     team: [],
-    box: [],
     awardCount: 0,
     lastScoredAt: null,
     followed: false,
@@ -90,24 +89,30 @@ async function grantPoints(deps: Deps, user: UserDoc, amount: number): Promise<s
 
   const messages: string[] = [];
   for (let i = 0; i < owed; i++) {
-    const result = awardPokemon({ team: user.team, box: user.box, awardCount: user.awardCount }, pool, deps.rng);
+    const result = awardPokemon({ team: user.team, awardCount: user.awardCount }, pool, deps.rng);
     user.team = result.team;
-    user.box = result.box;
     user.awardCount = result.awardCount;
+    if (!result.awarded) {
+      messages.push(`🏅 @${user.displayName} ya tiene el equipo al máximo: nada que mejorar`);
+      continue;
+    }
     const shiny = result.awarded.shiny ? ' ✨shiny' : '';
-    messages.push(`🎉 @${user.displayName} ha conseguido a ${result.awarded.name}${shiny} (tier ${result.awarded.tier})`);
+    messages.push(
+      result.upgradedFrom
+        ? `⬆️ @${user.displayName} ha mejorado a ${result.upgradedFrom.name} en ${result.awarded.name}${shiny} (tier ${result.awarded.tier})`
+        : `🎉 @${user.displayName} ha conseguido a ${result.awarded.name}${shiny} (tier ${result.awarded.tier})`,
+    );
   }
   return messages;
 }
 
 /** Regalo para quien sigue el canal y aún no tiene ningún Pokémon. No guarda: devuelve los anuncios del bot. */
 async function giftIfEmpty(deps: Deps, user: UserDoc): Promise<string[]> {
-  if (user.team.length + user.box.length > 0) return [];
+  if (user.team.length > 0) return [];
   const pool = await deps.repo.getPool();
   if (pool.length === 0) return []; // se entregará en la siguiente ocasión
-  const result = giftPokemon({ team: user.team, box: user.box, awardCount: user.awardCount }, pool, deps.rng);
+  const result = giftPokemon({ team: user.team, awardCount: user.awardCount }, pool, deps.rng);
   user.team = result.team;
-  user.box = result.box;
   const shiny = result.awarded.shiny ? ' ✨shiny' : '';
   return [`🎁 @${user.displayName} recibe a ${result.awarded.name}${shiny} de regalo por seguir el canal`];
 }
@@ -146,9 +151,9 @@ export async function grantFollowerRewards(
     let changed = false;
     await updateUser(deps, f.id, f.login, f.displayName, async (u) => {
       const wasFollowed = u.followed;
-      const had = u.team.length + u.box.length;
+      const had = u.team.length;
       await rewardFollower(deps, u);
-      changed = !wasFollowed || u.team.length + u.box.length > had;
+      changed = !wasFollowed || u.team.length > had;
       return []; // sin anuncios individuales: solo el resumen final
     });
     processed += 1;

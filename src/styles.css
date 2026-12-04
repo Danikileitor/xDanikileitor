@@ -1050,3 +1050,135 @@ code {
     min-height: 0;
   }
 }
+
+/* Rincón del viewer: contenido y guía de puntos en dos columnas */
+.viewer {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 62rem) {
+  .viewer {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    align-items: start;
+  }
+}
+
+.viewer__guide > h2 {
+  font-size: 1.1rem;
+}
+
+.profile__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.profile__head h1 {
+  margin: 0;
+}
+
+.profile__bst {
+  margin-left: auto;
+}
+
+.pill {
+  padding: 0.15rem 0.6rem;
+  border-radius: 8px;
+  background: var(--dice);
+  color: var(--dice-ink);
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.pill--outline {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.progress {
+  margin: 1rem 0;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+
+.progress__label {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.4rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.progress__bar {
+  height: 0.7rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--soft);
+}
+
+.progress__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--soft-a), var(--dice), var(--win));
+}
+
+.stat-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+}
+
+@media (min-width: 40rem) {
+  .stat-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.stat-card {
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft);
+}
+
+.stat-card dt {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.stat-card dd {
+  margin: 0.1rem 0 0;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Equipo: 2 filas de 3 (2 columnas en pantallas estrechas) */
+.team {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (min-width: 36rem) {
+  .team {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.profile__head h1 {
+  font-size: clamp(1.4rem, 2.6vw, 1.9rem);
+  overflow-wrap: anywhere;
+}
+
+.viewer__main .section {
+  margin-top: 1rem;
+}
