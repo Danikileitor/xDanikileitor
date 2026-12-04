@@ -103,14 +103,6 @@ describe('awardPokemon', () => {
     expect(result.awarded?.tier).toBe('Z');
   });
 
-  it('changes nothing, but uses up the award, when the whole team is at the top tier', () => {
-    const team = [1, 2, 3, 4, 5, 6].map((id) => member(id, 'Z'));
-    const result = awardPokemon({ team, awardCount: 6 }, pool, seq(0.5));
-    expect(result.team).toEqual(team);
-    expect(result.awarded).toBeNull();
-    expect(result.awardCount).toBe(7);
-  });
-
   it('keeps a shiny when its slot is upgraded', () => {
     const team = [{ ...member(1, 'C'), shiny: true }, ...[2, 3, 4, 5, 6].map((id) => member(id, 'Z'))];
     const result = awardPokemon({ team, awardCount: 6 }, pool, seq(0, 0.5, 0.9));
@@ -132,6 +124,52 @@ describe('awardPokemon', () => {
 
   it('uses the shiny sprite for shiny pokemon', () => {
     expect(awardPokemon({ team: [], awardCount: 0 }, pool, seq(0, 0.03)).awarded?.sprite).toBe('shiny1.png');
+  });
+});
+
+describe('awardPokemon with a team of six Z', () => {
+  const zs = (bsts: number[]) =>
+    bsts.map((bst, i) => ({ ...owned(i + 1, bst), tier: 'Z' as const }));
+  const zpool = (bsts: Record<number, number>) =>
+    Object.entries(bsts).map(([id, bst]) => species(Number(id), 'Z', bst));
+
+  it('swaps the lowest-BST Z for the Z with the next higher BST', () => {
+    const team = zs([600, 620, 640, 660, 680, 700]);
+    const pool = [...zpool({ 1: 600, 2: 620, 3: 640, 4: 660, 5: 680, 6: 700 }), species(20, 'Z', 610), species(21, 'Z', 650)];
+    const result = awardPokemon({ team, awardCount: 6 }, pool, seq(0, 0.9));
+    expect(result.outcome).toBe('bst');
+    expect(result.upgradedFrom?.speciesId).toBe(1);
+    expect(result.awarded?.speciesId).toBe(20); // 610: el siguiente BST por encima de 600
+    expect(result.team[0].speciesId).toBe(20);
+    expect(result.awardCount).toBe(7);
+  });
+
+  it('keeps the shiny when swapping', () => {
+    const team = [{ ...zs([600])[0], shiny: true }, ...zs([620, 640, 660, 680, 700]).map((p, i) => ({ ...p, speciesId: i + 2 }))];
+    const pool = [...zpool({ 1: 600 }), species(20, 'Z', 610)];
+    const result = awardPokemon({ team, awardCount: 6 }, pool, seq(0, 0.9));
+    expect(result.awarded?.shiny).toBe(true);
+  });
+
+  it('makes the lowest-BST Z shiny when no Z has a higher BST', () => {
+    const team = zs([600, 620, 640, 660, 680, 700]);
+    const pool = zpool({ 1: 600, 2: 620, 3: 640, 4: 660, 5: 680, 6: 700 }); // ninguno libre con más BST
+    const result = awardPokemon({ team, awardCount: 6 }, pool, seq(0, 0.9));
+    expect(result.outcome).toBe('shiny');
+    expect(result.team[0].shiny).toBe(true);
+    expect(result.team[0].speciesId).toBe(1);
+    expect(result.team[0].sprite).toMatch(/^shiny/);
+    expect(result.team.slice(1).every((p) => !p.shiny)).toBe(true);
+  });
+
+  it('changes nothing, but uses up the award, when it is shiny and cannot improve', () => {
+    const team = zs([600, 620, 640, 660, 680, 700]).map((p, i) => (i === 0 ? { ...p, shiny: true } : p));
+    const pool = zpool({ 1: 600, 2: 620, 3: 640, 4: 660, 5: 680, 6: 700 });
+    const result = awardPokemon({ team, awardCount: 6 }, pool, seq(0, 0.9));
+    expect(result.outcome).toBe('maxed');
+    expect(result.awarded).toBeNull();
+    expect(result.team).toEqual(team);
+    expect(result.awardCount).toBe(7);
   });
 });
 

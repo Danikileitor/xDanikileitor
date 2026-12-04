@@ -457,12 +457,20 @@ describe('full team upgrade', () => {
     expect(t.said.some((s) => s.includes('mejorado'))).toBe(true);
   });
 
-  it('says so when the whole team is already at the top', async () => {
-    const maxed = six().map((p) => ({ ...p, tier: 'Z' as const }));
+  it('says so when the whole team is already at the top and cannot improve', async () => {
+    const maxed = six().map((p) => ({ ...p, tier: 'Z' as const, shiny: true }));
     const t = setup({ pool, users: [{ ...userDoc('ana', maxed, 499), awardCount: 0 }] });
     await t.send('channel.chat.message', chat('ana', 'hola'));
     expect(t.users.get('id-ana')!.team).toEqual(maxed);
     expect(t.users.get('id-ana')!.awardCount).toBe(1);
     expect(t.said.some((s) => s.includes('máximo'))).toBe(true);
+  });
+
+  it('announces a shiny upgrade when the whole team is Z and nothing has a higher BST', async () => {
+    const maxed = six().map((p) => ({ ...p, tier: 'Z' as const }));
+    const t = setup({ pool, users: [{ ...userDoc('ana', maxed, 499), awardCount: 0 }] });
+    await t.send('channel.chat.message', chat('ana', 'hola'));
+    expect(t.users.get('id-ana')!.team.filter((p) => p.shiny)).toHaveLength(1);
+    expect(t.said.some((s) => s.includes('shiny'))).toBe(true);
   });
 });

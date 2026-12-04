@@ -530,24 +530,46 @@ code {
   text-transform: capitalize;
 }
 
-.slot__meta {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.85rem;
+.slot__tier {
+  color: var(--dice);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.slot[data-tier='S'],
+.slot[data-tier='Z'] {
+  border-color: var(--shiny);
+}
+
+.slot[data-tier='S'] .slot__tier,
+.slot[data-tier='Z'] .slot__tier {
+  color: var(--shiny);
 }
 
 .slot__bst {
   font-variant-numeric: tabular-nums;
   color: var(--muted);
+  font-size: 0.85rem;
 }
 
 .slot__types {
-  font-size: 0.85rem;
-  color: var(--muted);
-  text-transform: capitalize;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem;
+}
+
+.type-badge {
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
 }
 
 .tier {

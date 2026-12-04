@@ -97,11 +97,15 @@ async function grantPoints(deps: Deps, user: UserDoc, amount: number): Promise<s
       continue;
     }
     const shiny = result.awarded.shiny ? ' ✨shiny' : '';
-    messages.push(
-      result.upgradedFrom
-        ? `⬆️ @${user.displayName} ha mejorado a ${result.upgradedFrom.name} en ${result.awarded.name}${shiny} (tier ${result.awarded.tier})`
-        : `🎉 @${user.displayName} ha conseguido a ${result.awarded.name}${shiny} (tier ${result.awarded.tier})`,
-    );
+    const who = `@${user.displayName}`;
+    const { awarded, upgradedFrom } = result;
+    if (result.outcome === 'shiny') {
+      messages.push(`✨ ${who} ha hecho shiny a ${awarded.name} (tier ${awarded.tier})`);
+    } else if (upgradedFrom) {
+      messages.push(`⬆️ ${who} ha mejorado a ${upgradedFrom.name} en ${awarded.name}${shiny} (tier ${awarded.tier})`);
+    } else {
+      messages.push(`🎉 ${who} ha conseguido a ${awarded.name}${shiny} (tier ${awarded.tier})`);
+    }
   }
   return messages;
 }

@@ -122,11 +122,25 @@ describe('PokemonCard', () => {
     expect(screen.getByText('Shiny')).toBeTruthy();
   });
 
-  it('shows name, BST and tier', () => {
-    render(<PokemonCard pokemon={pokemon} />);
-    expect(screen.getByText('pikachu')).toBeTruthy();
-    expect(screen.getByText(/320/)).toBeTruthy();
-    expect(screen.getByText(/C/)).toBeTruthy();
+  it('orders the card as tier, sprite, name, type badges in Spanish, then BST', () => {
+    const { container } = render(
+      <PokemonCard pokemon={{ ...pokemon, name: 'flutter-mane', types: ['ghost', 'fairy'], bst: 570, tier: 'S' }} />,
+    );
+    const card = container.querySelector('.slot')!;
+    const order = Array.from(card.children).map((el) => el.className.split(' ')[0]);
+    expect(order).toEqual(['slot__tier', 'slot__sprite', 'slot__name', 'slot__types', 'slot__bst']);
+    expect(card.querySelector('.slot__tier')?.textContent).toBe('Tier S');
+    expect(card.querySelector('.slot__name')?.textContent).toBe('flutter mane');
+    const badges = Array.from(card.querySelectorAll('.slot__types .type-badge')).map((b) => b.textContent);
+    expect(badges).toEqual(['Fantasma', 'Hada']);
+    expect(card.querySelector('.slot__bst')?.textContent).toBe('BST 570');
+  });
+
+  it('names every type in Spanish', async () => {
+    const { TYPE_NAMES_ES } = await import('../src/lib/typeNames');
+    expect(Object.keys(TYPE_NAMES_ES)).toHaveLength(18);
+    expect(TYPE_NAMES_ES.electric).toBe('Eléctrico');
+    expect(TYPE_NAMES_ES.psychic).toBe('Psíquico');
   });
 });
 

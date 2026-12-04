@@ -34,7 +34,7 @@ export function EconomyGuide({ affiliate }: { affiliate: boolean }) {
       <p className="economy__note">
         Cada {POINTS_PER_POKEMON} puntos recibes un Pokémon aleatorio, con un {Math.round(SHINY_RATE * 100)} % de que sea
         shiny. Los puntos no se gastan. Con los 6 huecos del equipo llenos, cada Pokémon nuevo sustituye al de menor
-        BST por uno del tier siguiente (C → B → A → S → Z); si era shiny, el nuevo también lo es.
+        BST por uno del tier siguiente (C → B → A → S → Z); si era shiny, el nuevo también lo es. Con los 6 en Z, el de menor BST pasa al Z con el BST siguiente; si no hay ninguno mejor, se vuelve shiny.
       </p>
       <p className="economy__note">
         Si sigues el canal y aún no tienes ningún Pokémon, recibes uno de regalo (tier C), además de los {ECONOMY.follow}{' '}
