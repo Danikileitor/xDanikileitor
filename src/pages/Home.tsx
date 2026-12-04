@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ChatFeed } from '../components/ChatFeed';
 import { GoalBar } from '../components/GoalBar';
@@ -6,6 +6,15 @@ import { SocialLinks } from '../components/SocialLinks';
 import { getMeta } from '../lib/api';
 import { TWITCH_CHANNEL, useStreamSlot } from '../lib/stream';
 import { usePolling } from '../lib/usePolling';
+
+const CHAT_POPUP_URL = `https://www.twitch.tv/popout/${TWITCH_CHANNEL}/chat?popout=`;
+
+/** Abre el chat en una ventana emergente. Si el navegador la bloquea, el enlace funciona como siempre. */
+function openChatPopup(event: MouseEvent<HTMLAnchorElement>) {
+  const left = Math.max(0, window.screenX + window.outerWidth - 420);
+  const popup = window.open(CHAT_POPUP_URL, 'twitch-chat', `popup=yes,width=400,height=700,left=${left},top=80`);
+  if (popup) event.preventDefault();
+}
 
 /** Inicio: cuatro recuadros, de izquierda a derecha y de arriba abajo: título y redes, metas, directo y chat. */
 export function Home() {
@@ -66,7 +75,8 @@ export function Home() {
           <h2 id="chat-title">Chat en tiempo real</h2>
           <a
             className="button button--small"
-            href={`https://www.twitch.tv/popout/${TWITCH_CHANNEL}/chat?popout=`}
+            href={CHAT_POPUP_URL}
+            onClick={openChatPopup}
             target="_blank"
             rel="noopener noreferrer"
           >

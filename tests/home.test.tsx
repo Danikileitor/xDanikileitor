@@ -83,6 +83,30 @@ describe('Home layout', () => {
   });
 });
 
+describe('chat popup', () => {
+  it('opens the Twitch chat in a popup window, not in a new tab', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue({} as Window);
+    renderApp('/');
+    fireEvent.click(await screen.findByRole('link', { name: 'Escribir en Twitch' }));
+    expect(open).toHaveBeenCalledTimes(1);
+    const [url, , features] = open.mock.calls[0];
+    expect(url).toBe('https://www.twitch.tv/popout/xdanikileitor/chat?popout=');
+    expect(features).toMatch(/popup/);
+    expect(features).toMatch(/width=\d+/);
+    expect(features).toMatch(/height=\d+/);
+    open.mockRestore();
+  });
+
+  it('falls back to the normal link when the browser blocks the popup', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    renderApp('/');
+    const link = await screen.findByRole('link', { name: 'Escribir en Twitch' });
+    const notPrevented = fireEvent.click(link);
+    expect(notPrevented).toBe(true); // sin preventDefault: el enlace abre su pestaña
+    open.mockRestore();
+  });
+});
+
 describe('points guide', () => {
   it('lives on the search page', async () => {
     renderApp('/buscar');
