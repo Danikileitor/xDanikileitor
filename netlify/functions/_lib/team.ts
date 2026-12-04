@@ -50,7 +50,8 @@ export function tierForAward(awardIndex: number, rng: () => number): Tier {
 
 /**
  * Premio por puntos. Con hueco libre entra un Pokémon nuevo (según el nº de premio). Con el equipo completo no hay
- * caja: se mejora al azar uno de los miembros que no estén ya en el tier máximo, subiéndolo un tier. Un shiny sigue
+ * caja: se sustituye al miembro de menor BST (entre los que no estén ya en el tier máximo) por una especie del tier
+ * siguiente, en el mismo hueco. Un shiny sigue
  * siéndolo al mejorar. Si todo el equipo está al máximo no cambia nada, pero el premio se da por entregado.
  */
 export function awardPokemon(state: TeamState, pool: PokemonSpecies[], rng: () => number): AwardResult {
@@ -68,7 +69,7 @@ export function awardPokemon(state: TeamState, pool: PokemonSpecies[], rng: () =
     .filter((c): c is { p: OwnedPokemon; index: number; to: Tier } => c.to !== null && pool.some((s) => s.tier === c.to));
   if (upgradable.length === 0) return { team: state.team, awardCount, awarded: null };
 
-  const chosen = upgradable[Math.floor(rng() * upgradable.length)];
+  const chosen = upgradable.reduce((lowest, c) => (c.p.bst < lowest.p.bst ? c : lowest));
   const species = pickSpecies(pool, chosen.to, teamIds, rng);
   const awarded = own(species, chosen.p.shiny || rng() < SHINY_RATE);
   const team = state.team.map((p, i) => (i === chosen.index ? awarded : p));

@@ -65,10 +65,9 @@ describe('awardPokemon', () => {
     expect(result).not.toHaveProperty('box');
   });
 
-  it('upgrades one member of a full team to the next tier instead of adding a seventh', () => {
+  it('upgrades a member of a full team to the next tier instead of adding a seventh', () => {
     const team = [1, 2, 3, 4, 5, 6].map((id) => member(id, 'C'));
-    // 15 → tier C (premio nº 7 sería B, pero la mejora depende del miembro, no del contador)
-    const result = awardPokemon({ team, awardCount: 6 }, pool, seq(0.5, 0, 0.5, 0.5));
+    const result = awardPokemon({ team, awardCount: 6 }, pool, seq(0, 0.5, 0.5));
     expect(result.team).toHaveLength(6);
     expect(result.awardCount).toBe(7);
     expect(result.team.filter((p) => p.tier === 'B')).toHaveLength(1);
@@ -77,17 +76,29 @@ describe('awardPokemon', () => {
     expect(result.awarded?.tier).toBe('B');
   });
 
-  it('picks the member to upgrade at random', () => {
-    const team = [1, 2, 3, 4, 5, 6].map((id) => member(id, 'C'));
-    const first = awardPokemon({ team, awardCount: 6 }, pool, seq(0, 0, 0.5, 0.5));
-    const last = awardPokemon({ team, awardCount: 6 }, pool, seq(0.99, 0, 0.5, 0.5));
-    expect(first.upgradedFrom?.speciesId).toBe(1);
-    expect(last.upgradedFrom?.speciesId).toBe(6);
+  it('upgrades the member with the lowest BST', () => {
+    const bsts = [450, 380, 500, 420, 390, 470];
+    const team = bsts.map((bst, i) => ({ ...member(i + 1, 'C'), bst }));
+    const result = awardPokemon({ team, awardCount: 6 }, pool, seq(0.5, 0, 0.5));
+    expect(result.upgradedFrom?.speciesId).toBe(2);
+    expect(result.team.map((p) => p.speciesId)).not.toContain(2);
+    expect(result.team[1].tier).toBe('B'); // ocupa el mismo hueco
+  });
+
+  it('skips a lowest-BST member that is already at the top tier and upgrades the next lowest', () => {
+    const team = [
+      { ...member(1, 'Z'), bst: 300 },
+      { ...member(2, 'C'), bst: 400 },
+      { ...member(3, 'C'), bst: 350 },
+      ...[4, 5, 6].map((id) => ({ ...member(id, 'S'), bst: 600 })),
+    ];
+    const result = awardPokemon({ team, awardCount: 6 }, pool, seq(0.5, 0, 0.5));
+    expect(result.upgradedFrom?.speciesId).toBe(3);
   });
 
   it('only upgrades members that are not at the top tier', () => {
     const team = [member(1, 'Z'), member(2, 'Z'), member(3, 'Z'), member(4, 'Z'), member(5, 'Z'), member(7, 'S')];
-    const result = awardPokemon({ team, awardCount: 6 }, pool, seq(0.5, 0, 0.5, 0.5));
+    const result = awardPokemon({ team, awardCount: 6 }, pool, seq(0, 0.5, 0.5));
     expect(result.upgradedFrom?.speciesId).toBe(7);
     expect(result.awarded?.tier).toBe('Z');
   });
@@ -102,7 +113,7 @@ describe('awardPokemon', () => {
 
   it('keeps a shiny when its slot is upgraded', () => {
     const team = [{ ...member(1, 'C'), shiny: true }, ...[2, 3, 4, 5, 6].map((id) => member(id, 'Z'))];
-    const result = awardPokemon({ team, awardCount: 6 }, pool, seq(0, 0, 0.5, 0.9));
+    const result = awardPokemon({ team, awardCount: 6 }, pool, seq(0, 0.5, 0.9));
     expect(result.awarded?.shiny).toBe(true);
     expect(result.awarded?.sprite).toMatch(/^shiny/);
   });
@@ -110,7 +121,7 @@ describe('awardPokemon', () => {
   it('prefers a species the team does not have yet', () => {
     const team = [member(2, 'C'), ...[11, 12, 13, 14, 15].map((id) => member(id, 'Z'))];
     // El tier B del pool tiene dos especies (2 y 6); el equipo ya tiene la 2.
-    const result = awardPokemon({ team, awardCount: 6 }, pool, seq(0, 0, 0.9));
+    const result = awardPokemon({ team, awardCount: 6 }, pool, seq(0, 0.9));
     expect(result.awarded?.speciesId).toBe(6);
   });
 
