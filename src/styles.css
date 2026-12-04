@@ -40,7 +40,7 @@
 }
 
 .frame--wide {
-  --page-max: 90rem;
+  --page-max: 88rem;
 }
 
 :root[data-theme='light'] {
@@ -908,53 +908,23 @@ code {
   }
 }
 
-/* Pantallas anchas: 2×2 que cabe entera en una pantalla, con cada recuadro más ancho que alto.
-   La altura sigue a la de la ventana (con un máximo); lo que no cabe se ajusta dentro del recuadro. */
+/* Pantallas anchas: 2×2. Cada fila mide lo que pide su contenido: la de arriba, el marcador de metas; la de abajo,
+   el directo, que ocupa todo el ancho de su recuadro en 16:9 (el chat se estira a la misma altura). */
 @media (min-width: 62rem) {
   .board {
-    height: clamp(34rem, calc(100dvh - 10.5rem), 54rem);
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: repeat(2, minmax(0, 1fr));
   }
 
-  .panel {
-    min-height: 0;
-    overflow: hidden;
+  .frame--wide .page {
+    padding-top: 1.25rem;
   }
 
   .board__hero {
-    justify-content: flex-start;
-    justify-content: safe center;
+    justify-content: center;
   }
 
-  .hero__follow {
-    margin-top: 1rem;
-  }
-
-  /* Iconos y botones de redes algo más compactos dentro del recuadro */
-  .hero__follow .socials {
-    gap: 0.4rem;
-  }
-
-  .hero__follow .socials a {
-    padding: 0.3rem 0.75rem;
-    font-size: 0.92rem;
-  }
-
-  .hero__follow .socials__icon {
-    width: 1rem;
-    height: 1rem;
-  }
-
-  /* Meta: marcador, barra a todo el ancho y debajo la tabla de hitos. El texto y las filas escalan con la
-     altura de la ventana para que todo quepa sin desplazarse. */
-  .board__goal .goal {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-  }
-
+  /* Meta: marcador, barra a todo el ancho y debajo la tabla de hitos. El texto y el aire entre filas
+     escalan con la altura de la ventana para que los cuatro recuadros quepan en una pantalla. */
   .board__goal .goal__count {
     margin: 0 0 0.35rem;
   }
@@ -968,20 +938,14 @@ code {
   }
 
   .board__goal .rewards {
-    flex: 1 1 0;
-    min-height: 0;
     margin: 0;
     max-width: none;
-    display: flex;
-    flex-direction: column;
     font-size: clamp(0.74rem, 1.6vh, 0.98rem);
     line-height: 1.25;
   }
 
   .board__goal .rewards__item {
-    flex: 1 1 0;
-    min-height: 0;
-    padding: 0;
+    padding: clamp(0.12rem, 0.4vh, 0.3rem) 0;
     grid-template-columns: 6.5rem 1fr auto;
     align-items: center;
   }
@@ -993,50 +957,9 @@ code {
     padding-block: 0;
   }
 
-  /* Directo: el vídeo 16:9 ocupa todo el alto libre y se centra; sin bandas negras */
-  .stream-slot {
-    flex: 1 1 0;
-    min-height: 0;
-    width: auto;
-    max-width: 100%;
-    align-self: center;
-  }
-
+  /* El chat llena el recuadro, que se estira hasta la altura del directo */
   .chat {
     flex: 1 1 0;
     min-height: 0;
-  }
-}
-
-/* Pantallas anchas pero bajas (portátiles): no hay altura para que todo quepa en una pantalla.
-   Los recuadros crecen a su contenido (la página puede desplazarse un poco) y nada se recorta. */
-@media (min-width: 62rem) and (max-height: 800px) {
-  .board {
-    height: auto;
-    grid-template-rows: none;
-  }
-
-  .panel {
-    overflow: visible;
-  }
-
-  .board__goal .goal,
-  .board__goal .rewards,
-  .board__goal .rewards__item {
-    flex: none;
-  }
-
-  .board__goal .rewards__item {
-    padding: 0.25rem 0;
-  }
-
-  .stream-slot {
-    flex: none;
-    width: 100%;
-  }
-
-  .chat {
-    flex: none;
-    height: 20rem;
   }
 }
