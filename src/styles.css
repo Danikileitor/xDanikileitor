@@ -1,24 +1,26 @@
-/* Tema: noche por defecto. El tema claro se activa con data-theme="light" en <html> (src/lib/theme.ts). */
+/* Tema: noche por defecto, en tonos de azul. El tema claro se activa con data-theme="light" en <html> (src/lib/theme.ts). */
 :root {
   color-scheme: dark;
-  --canvas: #0e1424;
-  --panel: #171f36;
-  --ink: #e8ecf8;
-  --on-ink: #0e1424;
-  --muted: #a3adc8;
-  --line: #2c3858;
-  --dice: #9a88ff;
-  --dice-hover: #b3a5ff;
-  --dice-ink: #0e1424;
+  --canvas: #08142e;
+  --panel: #0d1d42;
+  --ink: #dce9ff;
+  --on-ink: #08142e;
+  --muted: #8fa9d8;
+  --line: #2d4f94;
+  --dice: #4da3ff;
+  --dice-hover: #86c1ff;
+  --dice-ink: #05112b;
   --shiny: #ffd23f;
-  --win: #3ddc97;
-  --on-win: #0e1424;
-  --error: #ff8a80;
-  --soft: #212b48;
-  --soft-b: #1e3a66;
-  --soft-a: #2f2a66;
-  --shiny-bg: #3a3210;
-  --dash: #5a6788;
+  --win: #5ce1e6;
+  --on-win: #05112b;
+  --error: #ff8f8f;
+  --soft: #14295a;
+  --soft-b: #1a4a8a;
+  --soft-a: #2a3f9e;
+  --shiny-bg: #3a3410;
+  --dash: #4a669f;
+  --glow: rgb(48 110 230 / 0.22);
+  --shadow: 0 10px 30px rgb(0 5 25 / 0.45);
 
   --font-display: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
   --font-body: 'Figtree Variable', 'Segoe UI', system-ui, sans-serif;
@@ -33,29 +35,31 @@
 }
 
 .frame--wide {
-  --page-max: 108rem;
+  --page-max: 84rem;
 }
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --canvas: #e9eef5;
+  --canvas: #e7f0ff;
   --panel: #ffffff;
-  --ink: #1b2340;
+  --ink: #0b1d45;
   --on-ink: #ffffff;
-  --muted: #475273;
-  --line: #c9d3e3;
-  --dice: #5b3df5;
-  --dice-hover: #4a2fd6;
+  --muted: #3d5488;
+  --line: #9db8ea;
+  --dice: #1d5fd6;
+  --dice-hover: #1648a8;
   --dice-ink: #ffffff;
   --shiny: #ffd23f;
-  --win: #14805a;
+  --win: #0b7c8c;
   --on-win: #ffffff;
   --error: #b3261e;
-  --soft: #dbe3f0;
-  --soft-b: #cfe3ff;
-  --soft-a: #ddd5ff;
-  --shiny-bg: #fff7d1;
-  --dash: #9aa7bd;
+  --soft: #d6e4fb;
+  --soft-b: #c4dcff;
+  --soft-a: #cfd6ff;
+  --shiny-bg: #fff3c4;
+  --dash: #8aa3d3;
+  --glow: rgb(60 120 230 / 0.14);
+  --shadow: 0 6px 20px rgb(30 70 160 / 0.14);
 }
 
 *,
@@ -66,7 +70,8 @@
 
 body {
   margin: 0;
-  background: var(--canvas);
+  background: radial-gradient(70rem 34rem at 12% -6%, var(--glow), transparent 70%), var(--canvas);
+  background-attachment: fixed;
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 1.0625rem;
@@ -215,19 +220,18 @@ code {
   border-top: 1px solid var(--line);
 }
 
-/* Hero */
-
-.hero {
-  padding-top: 1rem;
-}
+/* Texto del recuadro de título (inicio) */
 
 .hero__title {
-  max-width: 14ch;
+  margin: 0 0 0.5rem;
+  font-size: clamp(2rem, 4.8vh, 3rem);
+  line-height: 1.05;
 }
 
 .hero__lead {
   max-width: var(--measure);
-  font-size: 1.2rem;
+  margin: 0 0 1rem;
+  font-size: 1.05rem;
   color: var(--muted);
 }
 
@@ -235,7 +239,6 @@ code {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  margin-top: 1.5rem;
 }
 
 .button {
@@ -448,7 +451,7 @@ code {
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 1rem;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--line);
   border-radius: 999px;
   color: var(--ink);
   font-weight: 700;
@@ -456,8 +459,9 @@ code {
 }
 
 .socials a:hover {
-  background: var(--ink);
-  color: var(--on-ink);
+  background: var(--dice);
+  border-color: var(--dice);
+  color: var(--dice-ink);
 }
 
 /* Casillas de la caja PC */
@@ -750,14 +754,14 @@ code {
   }
 }
 
-/* Inicio: redes bajo el título */
+/* Inicio: cuatro recuadros (título y redes, metas, directo, chat) */
 
 .hero__follow {
-  margin-top: 1.75rem;
+  margin-top: 1.25rem;
 }
 
 .hero__follow-label {
-  margin: 0 0 0.6rem;
+  margin: 0 0 0.5rem;
   font-weight: 700;
   color: var(--muted);
 }
@@ -768,38 +772,32 @@ code {
   flex: none;
 }
 
-/* Inicio: cuadrícula de cuatro paneles (2×2 en pantallas anchas, una columna en móvil con el directo primero) */
-
 .board {
   display: grid;
-  gap: 1.25rem;
-  margin-top: 2.5rem;
+  gap: 1rem;
 }
 
-@media (min-width: 62rem) {
-  .board {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 61.99rem) {
-  .board__stream {
-    order: -1;
-  }
-}
-
+/* Cada recuadro: borde azul, fondo propio, sombra suave y un título con línea de separación */
 .panel {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 1.25rem;
+  padding: 1rem 1.25rem 1.1rem;
   background: var(--panel);
   border: 2px solid var(--line);
   border-radius: 14px;
+  box-shadow: var(--shadow);
 }
 
-.panel h2 {
-  font-size: 1.3rem;
+.panel > h2,
+.panel__head {
+  margin: 0 0 0.75rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.panel > h2 {
+  font-size: 1.2rem;
 }
 
 .panel__head {
@@ -807,49 +805,24 @@ code {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-bottom: 0.75rem;
 }
 
 .panel__head h2 {
   margin: 0;
+  font-size: 1.2rem;
 }
 
 .button--small {
-  padding: 0.4rem 0.9rem;
+  padding: 0.3rem 0.85rem;
   font-size: 0.9rem;
   border-radius: 8px;
   white-space: nowrap;
 }
 
-/* Meta dentro de su panel: lista de premios más compacta */
-
-.panel .goal__count {
-  margin-top: 0;
-}
-
-.panel .rewards {
-  margin-top: 1rem;
-}
-
-.panel .rewards__item {
-  grid-template-columns: 7.5rem 1fr auto;
-  align-items: center;
-  padding: 0.45rem 0;
-}
-
-.panel .rewards__at {
-  white-space: nowrap;
-}
-
-.panel .rewards__done {
-  grid-column: auto;
-}
-
 /* Directo: el reproductor real (.stream) se coloca encima de este hueco */
 
 .stream-slot {
-  flex: 1 1 auto;
-  min-height: 15rem;
+  width: 100%;
   aspect-ratio: 16 / 9;
   background: #000;
   border-radius: 10px;
@@ -872,9 +845,9 @@ code {
   bottom: 1rem;
   width: min(20rem, 55vw);
   aspect-ratio: 16 / 9;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--line);
   border-radius: 10px;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+  box-shadow: var(--shadow);
 }
 
 .stream__frame {
@@ -904,15 +877,7 @@ code {
   background: rgb(0 0 0 / 0.85);
 }
 
-/* Chat y combates */
-
-.board__chat,
-.board__battles {
-  min-height: 28rem;
-}
-
 .chat {
-  flex: 1 1 auto;
   width: 100%;
   min-height: 22rem;
   border: 0;
@@ -920,54 +885,61 @@ code {
   background: var(--soft);
 }
 
-.steps {
-  margin: 0 0 0.5rem;
-  padding-left: 1.2rem;
-  color: var(--muted);
-  font-size: 0.92rem;
+/* Móvil y tablet: una columna, con el directo justo después del título */
+@media (max-width: 61.99rem) {
+  .board__stream {
+    order: 1;
+  }
+
+  .board__goal {
+    order: 2;
+  }
+
+  .board__chat {
+    order: 3;
+  }
 }
 
-.battles h3 {
-  margin: 1.25rem 0 0.4rem;
-  font-size: 1rem;
-}
-
-.battles__more {
-  margin: 0;
-  padding-top: 0.75rem;
-}
-
-/* Pantallas anchas: las cuatro cajas caben juntas en una pantalla y cada una es más ancha que alta.
-   La cuadrícula mide casi lo que la ventana (con un máximo) y cada fila, la mitad; lo que no cabe
-   en una caja se desplaza dentro de ella, sin romper la forma. */
+/* Pantallas anchas: 2×2 que cabe entera en una pantalla, con cada recuadro más ancho que alto.
+   La altura sigue a la de la ventana (con un máximo); lo que no cabe se ajusta dentro del recuadro. */
 @media (min-width: 62rem) {
   .board {
-    height: clamp(30rem, calc(100dvh - 2rem), 60rem);
+    height: clamp(34rem, calc(100dvh - 13rem), 46rem);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: repeat(2, minmax(0, 1fr));
   }
 
   .panel {
     min-height: 0;
     overflow: hidden;
-    padding: 1rem 1.25rem;
   }
 
-  .panel h2 {
-    margin-bottom: 0.6rem;
-    font-size: 1.2rem;
+  .board__hero {
+    justify-content: flex-start;
+    justify-content: safe center;
   }
 
-  .panel__head h2 {
-    margin-bottom: 0;
+  .hero__follow {
+    margin-top: 1rem;
   }
 
-  .board__chat,
-  .board__battles {
-    min-height: 0;
+  /* Iconos y botones de redes algo más compactos dentro del recuadro */
+  .hero__follow .socials {
+    gap: 0.4rem;
   }
 
-  /* Meta: marcador, barra a todo el ancho y debajo la tabla de hitos. Los tamaños de texto y de fila
-     escalan con la altura de la ventana para que todo quepa sin desplazarse. */
+  .hero__follow .socials a {
+    padding: 0.3rem 0.75rem;
+    font-size: 0.92rem;
+  }
+
+  .hero__follow .socials__icon {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  /* Meta: marcador, barra a todo el ancho y debajo la tabla de hitos. El texto y las filas escalan con la
+     altura de la ventana para que todo quepa sin desplazarse. */
   .board__goal .goal {
     flex: 1 1 auto;
     min-height: 0;
@@ -980,11 +952,11 @@ code {
   }
 
   .board__goal .goal__now {
-    font-size: clamp(1.4rem, 3.6vh, 2rem);
+    font-size: clamp(1.3rem, 3.4vh, 1.9rem);
   }
 
   .board__goal .route {
-    margin-bottom: clamp(0.6rem, 1.8vh, 1.1rem);
+    margin-bottom: clamp(0.5rem, 1.6vh, 1rem);
   }
 
   .board__goal .rewards {
@@ -994,7 +966,7 @@ code {
     max-width: none;
     display: flex;
     flex-direction: column;
-    font-size: clamp(0.72rem, 1.55vh, 0.95rem);
+    font-size: clamp(0.72rem, 1.5vh, 0.92rem);
     line-height: 1.25;
   }
 
@@ -1002,40 +974,61 @@ code {
     flex: 1 1 0;
     min-height: 0;
     padding: 0;
-    grid-template-columns: 7rem 1fr auto;
+    grid-template-columns: 6.5rem 1fr auto;
     align-items: center;
   }
 
   .board__goal .rewards__done {
-    font-size: 0.72rem;
+    grid-column: 3;
+    grid-row: 1;
+    font-size: 0.7rem;
     padding-block: 0;
   }
 
-  /* Directo y chat: rellenan la caja; el vídeo se centra con bandas negras a los lados */
+  /* Directo: el vídeo 16:9 ocupa todo el alto libre y se centra; sin bandas negras */
   .stream-slot {
-    aspect-ratio: auto;
+    flex: 1 1 0;
     min-height: 0;
+    width: auto;
+    max-width: 100%;
+    align-self: center;
   }
 
   .chat {
+    flex: 1 1 0;
     min-height: 0;
   }
+}
 
-  /* Combates: cómo se juega a un lado, lo que pasa ahora al otro */
-  .battles {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-    column-gap: 1.75rem;
+/* Pantallas anchas pero bajas (portátiles): no hay altura para que todo quepa en una pantalla.
+   Los recuadros crecen a su contenido (la página puede desplazarse un poco) y nada se recorta. */
+@media (min-width: 62rem) and (max-height: 800px) {
+  .board {
+    height: auto;
+    grid-template-rows: none;
   }
 
-  .battles__live {
-    min-height: 0;
-    overflow-y: auto;
+  .panel {
+    overflow: visible;
   }
 
-  .battles__live h3:first-child {
-    margin-top: 0;
+  .board__goal .goal,
+  .board__goal .rewards,
+  .board__goal .rewards__item {
+    flex: none;
+  }
+
+  .board__goal .rewards__item {
+    padding: 0.25rem 0;
+  }
+
+  .stream-slot {
+    flex: none;
+    width: 100%;
+  }
+
+  .chat {
+    flex: none;
+    height: 20rem;
   }
 }

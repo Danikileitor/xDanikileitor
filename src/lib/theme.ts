@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 export type Theme = 'dark' | 'light';
 
 const STORAGE_KEY = 'theme';
-const THEME_COLORS: Record<Theme, string> = { dark: '#0e1424', light: '#e9eef5' };
+export const THEME_COLORS: Record<Theme, string> = { dark: '#08142e', light: '#e7f0ff' };
 
 function isTheme(value: unknown): value is Theme {
   return value === 'dark' || value === 'light';

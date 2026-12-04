@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { searchUsers } from '../lib/api';
+import { EconomyGuide } from '../components/EconomyGuide';
+import { getMeta, searchUsers } from '../lib/api';
+import { usePolling } from '../lib/usePolling';
 
 type Result = { login: string; displayName: string };
 
@@ -9,6 +11,8 @@ export function Search() {
   const [results, setResults] = useState<Result[] | null>(null);
   const [failed, setFailed] = useState(false);
   const clean = query.trim().replace(/^@/, '');
+  const fetchMeta = useCallback(getMeta, []);
+  const { data: meta } = usePolling(fetchMeta, 60_000);
 
   useEffect(() => {
     if (clean.length < 2) {
@@ -68,6 +72,11 @@ export function Search() {
           </ul>
         )}
       </div>
+
+      <section className="section" aria-labelledby="guide-title">
+        <h2 id="guide-title">Cómo se ganan puntos</h2>
+        <EconomyGuide affiliate={meta?.affiliate ?? false} />
+      </section>
     </>
   );
 }

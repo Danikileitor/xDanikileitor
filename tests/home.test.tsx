@@ -34,7 +34,7 @@ const modeOf = (frame: HTMLElement) => frame.closest('[data-mode]')?.getAttribut
 describe('SocialLinks', () => {
   it('shows an icon next to every network and keeps the accessible name', () => {
     render(<SocialLinks />);
-    for (const name of ['Twitch', 'YouTube', 'X', 'Instagram', 'GitHub', 'Todos mis enlaces']) {
+    for (const name of ['Twitch', 'YouTube', 'X / Twitter', 'Instagram', 'GitHub', 'Todos mis enlaces']) {
       const link = screen.getByRole('link', { name });
       expect(link.querySelector('svg path')).toBeTruthy();
       expect(link.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
@@ -43,16 +43,34 @@ describe('SocialLinks', () => {
 });
 
 describe('Home layout', () => {
-  it('puts goal, stream, chat and battles in a four-panel board', () => {
+  it('puts title, goal, stream and chat in a four-panel board, in that reading order', () => {
     renderApp('/');
     const board = screen.getByTestId('board');
     const panels = within(board).getAllByRole('region');
-    expect(panels.map((p) => within(p).getByRole('heading', { level: 2 }).textContent)).toEqual([
+    expect(panels.map((p) => within(p).getAllByRole('heading')[0].textContent)).toEqual([
+      'xDanikileitor',
       'Meta de followers',
       'Directo en Twitch',
       'Chat en tiempo real',
-      'Zona de combate',
     ]);
+  });
+
+  it('titles the page with just the channel name', () => {
+    renderApp('/');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('xDanikileitor');
+  });
+
+  it('keeps the social links inside the title panel', () => {
+    renderApp('/');
+    const hero = within(screen.getByTestId('board')).getAllByRole('region')[0];
+    expect(within(hero).getByRole('link', { name: 'X / Twitter' })).toBeTruthy();
+    expect(within(hero).getByRole('link', { name: 'Ver ranking global' })).toBeTruthy();
+  });
+
+  it('shows neither the battles nor the points guide on the home page', () => {
+    renderApp('/');
+    expect(screen.queryByRole('heading', { name: 'Zona de combate' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Cómo se ganan puntos' })).toBeNull();
   });
 
   it('embeds the Twitch chat for the channel', () => {
@@ -63,10 +81,11 @@ describe('Home layout', () => {
   });
 });
 
-describe('battle steps', () => {
-  it('keeps the seconds together with their unit so a lone "s" never wraps', () => {
-    renderApp('/');
-    expect(document.body.textContent).toContain('en 90\u00a0s');
+describe('points guide', () => {
+  it('lives on the search page', async () => {
+    renderApp('/buscar');
+    expect(await screen.findByRole('heading', { name: 'Cómo se ganan puntos' })).toBeTruthy();
+    expect(await screen.findByText('Mensaje en el chat')).toBeTruthy();
   });
 });
 

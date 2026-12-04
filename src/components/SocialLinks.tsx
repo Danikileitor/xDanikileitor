@@ -4,7 +4,7 @@ import { siGithub, siInstagram, siLinktree, siTwitch, siX, siYoutube } from 'sim
 const LINKS = [
   { label: 'Twitch', href: 'https://www.twitch.tv/xdanikileitor', icon: siTwitch },
   { label: 'YouTube', href: 'https://youtube.com/@Danikileitor', icon: siYoutube },
-  { label: 'X', href: 'https://x.com/Danikileitor', icon: siX },
+  { label: 'X / Twitter', href: 'https://x.com/Danikileitor', icon: siX },
   { label: 'Instagram', href: 'https://instagram.com/Danikileitor', icon: siInstagram },
   { label: 'GitHub', href: 'https://github.com/Danikileitor', icon: siGithub },
   { label: 'Todos mis enlaces', href: 'https://linktr.ee/Danikileitor', icon: siLinktree },
