@@ -3,7 +3,7 @@ import { secretIsWeak } from '../netlify/functions/_lib/admin';
 
 describe('secretIsWeak', () => {
   it('flags short secrets', () => {
-    expect(secretIsWeak('nose')).toBe(true);
+    expect(secretIsWeak('corta')).toBe(true);
     expect(secretIsWeak('a'.repeat(15))).toBe(true);
   });
 
