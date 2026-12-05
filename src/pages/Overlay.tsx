@@ -10,7 +10,9 @@ const MAX_QUEUE = 8;
 const pretty = (name: string) => name.replace(/-/g, " ");
 const keyOf = (e: ActivityDoc) => `${e.kind}|${e.at}|${e.login}`;
 const isAlert = (e: ActivityDoc) =>
-  e.kind === "follow" || (e.kind === "award" && !!e.award);
+  e.kind === "follow" ||
+  (e.kind === "award" && !!e.award) ||
+  (e.kind === "battle" && !!e.battle);
 
 function describe(a: NonNullable<ActivityDoc["award"]>): string {
   if (a.outcome === "shiny") return "hace shiny a";
@@ -30,6 +32,26 @@ function AlertCard({ entry }: { entry: ActivityDoc }) {
           <p className="alert__kicker">Nuevo follow</p>
           <p className="alert__title">{entry.displayName}</p>
           <p className="alert__detail">+{entry.gained} puntos de bienvenida</p>
+        </div>
+      </div>
+    );
+  }
+  if (entry.kind === "battle") {
+    const b = entry.battle!;
+    return (
+      <div className="alert alert--battle" role="alert">
+        <span className="alert__icon" aria-hidden="true">
+          ⚔
+        </span>
+        <div>
+          <p className="alert__kicker">Combate terminado</p>
+          <p className="alert__title">
+            {b.winner} gana a {b.loser}
+          </p>
+          <p className="alert__detail">
+            Marcador {b.score}
+            {b.rewarded && " · +50 puntos"}
+          </p>
         </div>
       </div>
     );

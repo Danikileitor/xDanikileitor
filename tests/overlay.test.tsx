@@ -112,6 +112,26 @@ describe("Overlay", () => {
     );
   });
 
+  it("announces a finished battle with the winner, the loser and the score", async () => {
+    mount();
+    await waitFor(() => expect(getActivity).toHaveBeenCalled());
+    feed = [
+      {
+        ...base,
+        kind: "battle",
+        at: 30,
+        login: "ana",
+        displayName: "Ana",
+        battle: { winner: "Ana", loser: "Bea", score: "4 – 2", rewarded: true },
+      },
+    ];
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toMatch(/Combate/);
+    expect(alert.textContent).toMatch(/Ana/);
+    expect(alert.textContent).toMatch(/Bea/);
+    expect(alert.textContent).toMatch(/4 – 2/);
+  });
+
   it("ignores chat messages", async () => {
     mount();
     await waitFor(() => expect(getActivity).toHaveBeenCalled());

@@ -172,6 +172,20 @@ describe('handleNotification: battles', () => {
     expect(t.battles[0].status).toBe('expired');
   });
 
+  it('puts a finished battle in the live feed with winner, loser, score and reward', async () => {
+    const t = setup({ users: [userDoc('ana', [mon('a1', 'fire')]), userDoc('bob', [mon('b1', 'grass')])] });
+    await t.send('channel.chat.message', chat('ana', '!combate @bob'));
+    t.advance(10_000);
+    await t.send('channel.chat.message', chat('bob', '!acepto @ana'));
+    const line = t.activity.find((a) => a.kind === 'battle');
+    expect(line).toMatchObject({ login: 'ana', battle: { winner: 'ana', loser: 'bob', score: '1 – 0', rewarded: true } });
+    t.advance(10_000);
+    await t.send('channel.chat.message', chat('ana', '!combate @bob'));
+    t.advance(10_000);
+    await t.send('channel.chat.message', chat('bob', '!acepto @ana'));
+    expect(t.activity.filter((a) => a.kind === 'battle').at(-1)?.battle?.rewarded).toBe(false);
+  });
+
   it('finishes an accepted battle, pays +50 to the winner and applies the pair cooldown', async () => {
     const t = setup({ users: [userDoc('ana', [mon('a1', 'fire')]), userDoc('bob', [mon('b1', 'grass')])] });
 

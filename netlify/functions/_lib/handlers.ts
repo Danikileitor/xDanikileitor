@@ -428,6 +428,24 @@ async function runCommand(deps: Deps, user: UserDoc, command: ParsedCommand) {
     rewarded,
     finishedAt: now,
   });
+  const winnerSide = winner;
+  const winnerWins = duels.filter((d) => d.winner === winnerSide).length;
+  await recordActivity(deps, {
+    kind: "battle",
+    at: now,
+    login: winnerUser.login,
+    displayName: winnerUser.displayName,
+    follower: winnerUser.followed,
+    totalPoints: winnerUser.points,
+    gained: 0,
+    emotes: 0,
+    battle: {
+      winner: winnerUser.displayName,
+      loser: loserUser.displayName,
+      score: `${winnerWins} – ${duels.length - winnerWins}`,
+      rewarded,
+    },
+  });
   await announceAll(deps, messages);
   await announce(
     deps,

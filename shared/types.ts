@@ -47,6 +47,22 @@ export interface UserDoc {
 /** `resolving`: reto aceptado y reclamado por una invocación, que está calculando el resultado. */
 export type BattleStatus = 'pending' | 'resolving' | 'finished' | 'expired';
 
+/** Un duelo del combate. Los campos opcionales faltan en combates antiguos (la web los dibuja solo con los nombres). */
+export interface BattleDuel {
+  a: string;
+  b: string;
+  winner: 'A' | 'B';
+  aSprite?: string;
+  bSprite?: string;
+  aTier?: Tier;
+  bTier?: Tier;
+  /** Multiplicador de tipos con el que atacó cada lado (2 = supereficaz). */
+  aMult?: number;
+  bMult?: number;
+  /** Vida que le queda al ganador, de 10 a 100 (el perdedor se queda a 0). */
+  hp?: number;
+}
+
 export interface BattleDoc {
   challengerId: string;
   challengerLogin: string;
@@ -54,7 +70,7 @@ export interface BattleDoc {
   opponentLogin: string;
   status: BattleStatus;
   winnerId: string | null;
-  duels: { a: string; b: string; winner: 'A' | 'B' }[];
+  duels: BattleDuel[];
   rewarded?: boolean;
   createdAt: number;
   finishedAt: number | null;
@@ -79,7 +95,7 @@ export interface ConfigDoc {
  * `gained` son los puntos de ese mensaje (0 si cayó dentro del cooldown); `emotes` los emotes que contaron.
  */
 export interface ActivityDoc {
-  kind: 'chat' | 'follow' | 'award';
+  kind: 'chat' | 'follow' | 'award' | 'battle';
   at: number;
   login: string;
   displayName: string;
@@ -88,6 +104,8 @@ export interface ActivityDoc {
   gained: number;
   emotes: number;
   text?: string;
+  /** Solo en `kind: 'battle'`: quién ganó a quién (en `login`/`displayName` va el ganador). */
+  battle?: { winner: string; loser: string; score: string; rewarded: boolean };
   /** Solo en `kind: 'award'`: el Pokémon que entró (o mejoró) y cómo. */
   award?: {
     name: string;

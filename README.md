@@ -166,4 +166,4 @@ El panel también permite **regalar Pokémon** (a usuarios concretos o a todos, 
 
 ## Overlay para OBS
 
-`/overlay` es una página con fondo transparente que enseña, de una en una, las alertas de **nuevo follow** y de **Pokémon conseguido / mejorado / shiny / regalado**. En OBS: *Fuentes → Navegador* con la URL `https://xdanikileitor.netlify.app/overlay`, tamaño 1920×1080 y sin marcar "Apagar fuente cuando no esté visible". Al abrirlo no repite lo que ya estaba en el historial; solo anuncia lo nuevo. Los combates se añadirán con los combates visuales.
+`/overlay` es una página con fondo transparente que enseña, de una en una, las alertas de **nuevo follow**, de **Pokémon conseguido / mejorado / shiny / regalado**. En OBS: *Fuentes → Navegador* con la URL `https://xdanikileitor.netlify.app/overlay`, tamaño 1920×1080 y sin marcar "Apagar fuente cuando no esté visible". Al abrirlo no repite lo que ya estaba en el historial; solo anuncia lo nuevo. También anuncia los **combates terminados** (ganador, rival y marcador).

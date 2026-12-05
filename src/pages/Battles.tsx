@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { CHALLENGE_TTL_MS } from "../../shared/constants";
 import type { BattleDoc } from "../../shared/types";
 import { getBattles } from "../lib/api";
+import { BattleReplay } from "../components/BattleReplay";
 import { Skeleton } from "../components/Skeleton";
 import { usePageTitle } from "../lib/usePageTitle";
 import { usePolling } from "../lib/usePolling";
@@ -92,14 +93,7 @@ export function Battles() {
                             <span className="chip chip--win">+50 puntos</span>
                           )}
                         </summary>
-                        <ol className="duels">
-                          {b.duels.map((d, i) => (
-                            <li key={i} data-winner={d.winner}>
-                              {d.a} contra {d.b}: gana{" "}
-                              {d.winner === "A" ? d.a : d.b}
-                            </li>
-                          ))}
-                        </ol>
+                        <BattleReplay battle={b} showHead={false} />
                       </details>
                     </li>
                   );

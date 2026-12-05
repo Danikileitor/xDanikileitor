@@ -48,6 +48,19 @@ function AwardRow({ entry }: { entry: ActivityDoc }) {
   );
 }
 
+function BattleRow({ entry }: { entry: ActivityDoc }) {
+  const b = entry.battle!;
+  return (
+    <li className="feed__row feed__row--battle">
+      <span aria-hidden="true">⚔️</span>
+      <strong className="feed__name">{b.winner}</strong>
+      <span className="feed__text">gana el combate a</span>
+      <strong className="feed__name">{b.loser}</strong>
+      <span className="feed__gain">{b.score}</span>
+    </li>
+  );
+}
+
 function HeartBadge() {
   return (
     <span
@@ -98,6 +111,8 @@ export function ChatFeed() {
           onScroll={onScroll}
         >
           {data.map((e, i) => {
+            if (e.kind === "battle" && e.battle)
+              return <BattleRow key={`${e.at}-${e.login}-${i}`} entry={e} />;
             if (e.kind === "award" && e.award)
               return <AwardRow key={`${e.at}-${e.login}-${i}`} entry={e} />;
             const gained = gainedLabel(e);
