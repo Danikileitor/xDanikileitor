@@ -1,21 +1,38 @@
-import { useCallback } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { POINTS_PER_POKEMON } from '../../shared/constants';
-import { PokemonCard } from '../components/PokemonCard';
-import { ViewerShell } from '../components/ViewerShell';
-import { getProfile } from '../lib/api';
-import { usePolling } from '../lib/usePolling';
+import { useCallback } from "react";
+import { Link, useParams } from "react-router-dom";
+import { POINTS_PER_POKEMON } from "../../shared/constants";
+import { PokemonCard } from "../components/PokemonCard";
+import { Skeleton } from "../components/Skeleton";
+import { ViewerShell } from "../components/ViewerShell";
+import { getProfile } from "../lib/api";
+import { usePageTitle } from "../lib/usePageTitle";
+import { usePolling } from "../lib/usePolling";
 
 const TEAM_SIZE = 6;
 
 export function Profile() {
-  const { login = '' } = useParams();
+  const { login = "" } = useParams();
   // Se envuelve el resultado: `loaded === null` es "cargando", y `loaded.profile === null` es "no existe".
-  const fetchProfile = useCallback(async () => ({ profile: await getProfile(login) }), [login]);
+  const fetchProfile = useCallback(
+    async () => ({ profile: await getProfile(login) }),
+    [login],
+  );
   const { data: loaded, error } = usePolling(fetchProfile, 30_000);
+  usePageTitle(
+    loaded?.profile
+      ? loaded.profile.displayName
+      : loaded
+        ? "Viewer no encontrado"
+        : "Perfil",
+  );
 
-  if (!loaded && error) return <p className="status status--error">No se pudo cargar el perfil. Se reintenta solo.</p>;
-  if (!loaded) return <p className="status">Cargando perfil…</p>;
+  if (!loaded && error)
+    return (
+      <p className="status status--error">
+        No se pudo cargar el perfil. Se reintenta solo.
+      </p>
+    );
+  if (!loaded) return <Skeleton rows={4} label="Cargando perfil…" />;
 
   const data = loaded.profile;
   if (!data) {
@@ -23,7 +40,8 @@ export function Profile() {
       <>
         <h1>Viewer no encontrado</h1>
         <p className="empty">
-          No hay ningún viewer con el nombre «{login}». Aparece en la web cuando escribe por primera vez en el chat.{' '}
+          No hay ningún viewer con el nombre «{login}». Aparece en la web cuando
+          escribe por primera vez en el chat.{" "}
           <Link to="/buscar">Buscar otro viewer</Link>
         </p>
       </>
@@ -34,12 +52,12 @@ export function Profile() {
   const missing = POINTS_PER_POKEMON - progress;
   const slots = Array.from({ length: TEAM_SIZE }, (_, i) => data.team[i]);
   const teamBst = data.team.reduce((sum, p) => sum + p.bst, 0);
-  const fmt = (n: number) => n.toLocaleString('es-ES');
+  const fmt = (n: number) => n.toLocaleString("es-ES");
   const cards = [
-    ['Mensajes enviados', data.messages],
-    ['Emotes enviados', data.emotes],
-    ['Victorias', data.wins],
-    ['Tiradas Pokémon', data.awardCount],
+    ["Mensajes enviados", data.messages],
+    ["Emotes enviados", data.emotes],
+    ["Victorias", data.wins],
+    ["Tiradas Pokémon", data.awardCount],
   ] as const;
 
   return (
@@ -47,7 +65,9 @@ export function Profile() {
       <div className="profile__head">
         <h1>{data.displayName}</h1>
         <span className="pill">{fmt(data.points)} PTS</span>
-        <span className="pill pill--outline profile__bst">BST total del equipo: {teamBst}</span>
+        <span className="pill pill--outline profile__bst">
+          BST total del equipo: {teamBst}
+        </span>
       </div>
 
       <div className="progress">
@@ -63,7 +83,10 @@ export function Profile() {
           aria-valuemax={POINTS_PER_POKEMON}
           aria-valuenow={progress}
         >
-          <div className="progress__fill" style={{ width: `${(progress / POINTS_PER_POKEMON) * 100}%` }} />
+          <div
+            className="progress__fill"
+            style={{ width: `${(progress / POINTS_PER_POKEMON) * 100}%` }}
+          />
         </div>
       </div>
 
@@ -82,7 +105,10 @@ export function Profile() {
         </h2>
         <div className="team">
           {slots.map((p, i) => (
-            <PokemonCard key={p ? `${p.speciesId}-${p.obtainedAt}` : `empty-${i}`} pokemon={p} />
+            <PokemonCard
+              key={p ? `${p.speciesId}-${p.obtainedAt}` : `empty-${i}`}
+              pokemon={p}
+            />
           ))}
         </div>
       </section>

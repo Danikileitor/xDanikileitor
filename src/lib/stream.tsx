@@ -1,18 +1,32 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 
-export const TWITCH_CHANNEL = 'xdanikileitor';
+export const TWITCH_CHANNEL = "xdanikileitor";
 
 interface StreamContextValue {
   slot: HTMLElement | null;
   setSlot: (el: HTMLElement | null) => void;
 }
 
-const StreamContext = createContext<StreamContextValue>({ slot: null, setSlot: () => {} });
+const StreamContext = createContext<StreamContextValue>({
+  slot: null,
+  setSlot: () => {},
+});
 
 export function StreamProvider({ children }: { children: ReactNode }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const value = useMemo(() => ({ slot, setSlot }), [slot]);
-  return <StreamContext.Provider value={value}>{children}</StreamContext.Provider>;
+  return (
+    <StreamContext.Provider value={value}>{children}</StreamContext.Provider>
+  );
 }
 
 /** Hueco de la página donde debe verse el directo en grande. Úsalo como `ref` de un elemento. */
@@ -38,15 +52,21 @@ function useSlotBox(slot: HTMLElement | null): Box | null {
     }
     const update = () => {
       const r = slot.getBoundingClientRect();
-      setBox({ top: r.top + window.scrollY, left: r.left + window.scrollX, width: r.width, height: r.height });
+      setBox({
+        top: r.top + window.scrollY,
+        left: r.left + window.scrollX,
+        width: r.width,
+        height: r.height,
+      });
     };
     update();
-    window.addEventListener('resize', update);
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    window.addEventListener("resize", update);
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
     observer?.observe(slot);
     observer?.observe(document.body);
     return () => {
-      window.removeEventListener('resize', update);
+      window.removeEventListener("resize", update);
       observer?.disconnect();
     };
   }, [slot]);
@@ -73,10 +93,14 @@ export function StreamPlayer() {
 
   const src = `https://player.twitch.tv/?channel=${TWITCH_CHANNEL}&parent=${encodeURIComponent(window.location.hostname)}&muted=true&autoplay=true`;
   // Mientras se mide el hueco se oculta con visibility (display:none podría reiniciar el iframe).
-  const style = big ? (box ? { top: box.top, left: box.left, width: box.width, height: box.height } : { visibility: 'hidden' as const }) : undefined;
+  const style = big
+    ? box
+      ? { top: box.top, left: box.left, width: box.width, height: box.height }
+      : { visibility: "hidden" as const }
+    : undefined;
 
   return (
-    <div className="stream" data-mode={big ? 'home' : 'mini'} style={style}>
+    <div className="stream" data-mode={big ? "home" : "mini"} style={style}>
       <iframe
         className="stream__frame"
         title="Directo de xDanikileitor"
@@ -85,7 +109,12 @@ export function StreamPlayer() {
         allowFullScreen
       />
       {!big && (
-        <button type="button" className="stream__close" onClick={() => setClosed(true)} aria-label="Cerrar el directo">
+        <button
+          type="button"
+          className="stream__close"
+          onClick={() => setClosed(true)}
+          aria-label="Cerrar el directo"
+        >
           ×
         </button>
       )}

@@ -6,6 +6,7 @@ import { GoalBar } from "../components/GoalBar";
 import { SocialLinks } from "../components/SocialLinks";
 import { getMeta } from "../lib/api";
 import { TWITCH_CHANNEL, useStreamSlot } from "../lib/stream";
+import { usePageTitle } from "../lib/usePageTitle";
 import { usePolling } from "../lib/usePolling";
 
 const CHAT_POPUP_URL = `https://www.twitch.tv/popout/${TWITCH_CHANNEL}/chat?popout=`;
@@ -23,6 +24,7 @@ function openChatPopup(event: MouseEvent<HTMLAnchorElement>) {
 
 /** Inicio: cuatro recuadros, de izquierda a derecha y de arriba abajo: título y redes, metas, directo y chat. */
 export function Home() {
+  usePageTitle();
   const fetchMeta = useCallback(getMeta, []);
   const { data: meta, error } = usePolling(fetchMeta, 60_000);
   const streamSlot = useStreamSlot();

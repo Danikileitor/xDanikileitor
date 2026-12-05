@@ -1,6 +1,8 @@
 import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
+import { Skeleton } from "../components/Skeleton";
 import { getRanking, type RankBy } from "../lib/api";
+import { usePageTitle } from "../lib/usePageTitle";
 import { usePolling } from "../lib/usePolling";
 
 const TABS: { by: RankBy; label: string; unit: string }[] = [
@@ -51,7 +53,7 @@ function RankingTable({ by, unit }: { by: RankBy; unit: string }) {
         No se pudo cargar el ranking. Se reintenta solo.
       </p>
     );
-  if (!data) return <p className="status">Cargando ranking…</p>;
+  if (!data) return <Skeleton rows={6} label="Cargando ranking…" />;
   if (data.length === 0)
     return (
       <p className="empty">
@@ -107,6 +109,7 @@ function RankingTable({ by, unit }: { by: RankBy; unit: string }) {
 }
 
 export function Rankings() {
+  usePageTitle("Rankings");
   const [by, setBy] = useState<RankBy>("points");
   const active = TABS.find((t) => t.by === by)!;
 

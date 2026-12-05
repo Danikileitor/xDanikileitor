@@ -1,7 +1,7 @@
-import { useCallback, type ReactNode } from 'react';
-import { getMeta } from '../lib/api';
-import { usePolling } from '../lib/usePolling';
-import { EconomyGuide } from './EconomyGuide';
+import { useCallback, type ReactNode } from "react";
+import { getMeta } from "../lib/api";
+import { usePolling } from "../lib/usePolling";
+import { EconomyGuide } from "./EconomyGuide";
 
 /** Rincón del viewer: el contenido a la izquierda y, a la derecha, la guía de puntos y reglas. */
 export function ViewerShell({ children }: { children: ReactNode }) {

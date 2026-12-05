@@ -1,6 +1,6 @@
-import type { ActivityDoc, BattleDoc, OwnedPokemon } from '../../shared/types';
+import type { ActivityDoc, BattleDoc, OwnedPokemon } from "../../shared/types";
 
-export type RankBy = 'points' | 'messages' | 'emotes' | 'wins' | 'bst';
+export type RankBy = "points" | "messages" | "emotes" | "wins" | "bst";
 
 export interface Meta {
   goal: number;
@@ -40,16 +40,25 @@ async function getJson<T>(url: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-export const getMeta = () => getJson<Meta>('/api/meta');
-export const getActivity = async () => (await getJson<{ items: ActivityDoc[] }>('/api/actividad')).items;
-export const getBattles = () => getJson<Battles>('/api/combates');
+export const getMeta = () => getJson<Meta>("/api/meta");
+export const getActivity = async () =>
+  (await getJson<{ items: ActivityDoc[] }>("/api/actividad")).items;
+export const getBattles = () => getJson<Battles>("/api/combates");
 
 export async function getRanking(by: RankBy): Promise<RankItem[]> {
-  return (await getJson<{ items: RankItem[] }>(`/api/ranking?by=${by}&limit=100`)).items;
+  return (
+    await getJson<{ items: RankItem[] }>(`/api/ranking?by=${by}&limit=100`)
+  ).items;
 }
 
-export async function searchUsers(query: string): Promise<{ login: string; displayName: string }[]> {
-  return (await getJson<{ items: { login: string; displayName: string }[] }>(`/api/buscar?q=${encodeURIComponent(query)}`)).items;
+export async function searchUsers(
+  query: string,
+): Promise<{ login: string; displayName: string }[]> {
+  return (
+    await getJson<{ items: { login: string; displayName: string }[] }>(
+      `/api/buscar?q=${encodeURIComponent(query)}`,
+    )
+  ).items;
 }
 
 /** Devuelve null si el viewer no existe (404). */

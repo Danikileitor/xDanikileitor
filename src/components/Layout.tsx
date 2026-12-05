@@ -1,18 +1,18 @@
-import { useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { StreamPlayer, StreamProvider } from '../lib/stream';
-import { applyTheme, currentTheme, type Theme } from '../lib/theme';
+import { useState } from "react";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { StreamPlayer, StreamProvider } from "../lib/stream";
+import { applyTheme, currentTheme, type Theme } from "../lib/theme";
 
 const NAV = [
-  { to: '/', label: 'Inicio', end: true },
-  { to: '/combates', label: 'Combates', end: false },
-  { to: '/rankings', label: 'Rankings', end: false },
-  { to: '/buscar', label: 'Buscar', end: false },
+  { to: "/", label: "Inicio", end: true },
+  { to: "/combates", label: "Combates", end: false },
+  { to: "/rankings", label: "Rankings", end: false },
+  { to: "/buscar", label: "Buscar", end: false },
 ] as const;
 
 function ThemeButton() {
   const [theme, setTheme] = useState<Theme>(currentTheme);
-  const next: Theme = theme === 'dark' ? 'light' : 'dark';
+  const next: Theme = theme === "dark" ? "light" : "dark";
   return (
     <button
       type="button"
@@ -22,17 +22,18 @@ function ThemeButton() {
         setTheme(next);
       }}
     >
-      {next === 'light' ? 'Modo claro' : 'Modo noche'}
+      {next === "light" ? "Modo claro" : "Modo noche"}
     </button>
   );
 }
 
 export function Layout() {
   // El inicio es más ancho para que la cuadrícula 2×2 quepa en una pantalla (ver .board en styles.css).
-  const wide = useLocation().pathname === '/';
+  const { pathname } = useLocation();
+  const wide = pathname === "/";
   return (
     <StreamProvider>
-      <div className={wide ? 'frame frame--wide' : 'frame'} data-testid="frame">
+      <div className={wide ? "frame frame--wide" : "frame"} data-testid="frame">
         <a className="skip" href="#contenido">
           Saltar al contenido
         </a>
@@ -55,13 +56,15 @@ export function Layout() {
         </header>
 
         <main id="contenido" className="page">
-          <Outlet />
+          <div key={pathname} className="page-fade">
+            <Outlet />
+          </div>
         </main>
 
         <footer className="site-footer">
           <p>
-            Proyecto de fans de xDanikileitor. Datos y sprites de PokéAPI. No está afiliado a Nintendo, Game Freak ni
-            Twitch.
+            Proyecto de fans de xDanikileitor. Datos y sprites de PokéAPI. No
+            está afiliado a Nintendo, Game Freak ni Twitch.
           </p>
         </footer>
       </div>

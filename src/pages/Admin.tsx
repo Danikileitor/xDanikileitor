@@ -348,7 +348,12 @@ export function Admin() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
           />
-          <button type="submit" className="button" disabled={busy !== null} aria-busy={busy === 'login'}>
+          <button
+            type="submit"
+            className="button"
+            disabled={busy !== null}
+            aria-busy={busy === "login"}
+          >
             Entrar
           </button>
           {loginError && (
@@ -381,7 +386,7 @@ export function Admin() {
             type="button"
             className="button button--small"
             disabled={busy !== null}
-            aria-busy={busy === 'status'}
+            aria-busy={busy === "status"}
             onClick={() =>
               void exclusive("status", async () => void (await loadStatus(key)))
             }
@@ -461,7 +466,7 @@ export function Admin() {
             type="button"
             className="button"
             disabled={busy !== null}
-            aria-busy={busy === 'setup'}
+            aria-busy={busy === "setup"}
             onClick={() => void runSetup()}
           >
             Crear suscripciones EventSub
@@ -470,7 +475,7 @@ export function Admin() {
             type="button"
             className="button"
             disabled={busy !== null}
-            aria-busy={busy === 'backfill'}
+            aria-busy={busy === "backfill"}
             onClick={() => void runBackfill()}
           >
             Dar recompensas a followers antiguos
@@ -558,7 +563,12 @@ export function Admin() {
             Con el equipo completo, el regalo mejora al Pokémon de menor BST
             (como un premio normal). No gasta los premios por puntos.
           </p>
-          <button type="submit" className="button" disabled={busy !== null} aria-busy={busy === 'gift'}>
+          <button
+            type="submit"
+            className="button"
+            disabled={busy !== null}
+            aria-busy={busy === "gift"}
+          >
             Regalar Pokémon
           </button>
           {giftError && (
@@ -586,7 +596,12 @@ export function Admin() {
             />
             Es follower (+100 puntos y regalo de bienvenida)
           </label>
-          <button type="submit" className="button" disabled={busy !== null} aria-busy={busy === 'register'}>
+          <button
+            type="submit"
+            className="button"
+            disabled={busy !== null}
+            aria-busy={busy === "register"}
+          >
             Registrar usuario
           </button>
           {newError && (
