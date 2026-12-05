@@ -20,6 +20,11 @@
   --shiny-bg: #3a3410;
   --dash: #4a669f;
   --glow: rgb(48 110 230 / 0.22);
+  --tier-c: #8a9bb8;
+  --tier-b: #4ade80;
+  --tier-a: #4da3ff;
+  --tier-s: #ffd23f;
+  --tier-z: #ff5ccf;
   --shadow: 0 10px 30px rgb(0 5 25 / 0.45);
 
   --font-display: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
@@ -64,6 +69,11 @@
   --shiny-bg: #fff3c4;
   --dash: #8aa3d3;
   --glow: rgb(60 120 230 / 0.14);
+  --tier-c: #5f7194;
+  --tier-b: #158a43;
+  --tier-a: #1d5fd6;
+  --tier-s: #a87c00;
+  --tier-z: #b5168a;
   --shadow: 0 6px 20px rgb(30 70 160 / 0.14);
 }
 
@@ -561,6 +571,33 @@ code {
   gap: 0.75rem;
 }
 
+/* Colores por tipo: --t lo usan las badges y el fondo de la casilla */
+[data-type='normal'] { --t: #a8a77a; }
+[data-type='fire'] { --t: #ee8130; }
+[data-type='water'] { --t: #6390f0; }
+[data-type='electric'] { --t: #f7d02c; }
+[data-type='grass'] { --t: #7ac74c; }
+[data-type='ice'] { --t: #96d9d6; }
+[data-type='fighting'] { --t: #c22e28; }
+[data-type='poison'] { --t: #a33ea1; }
+[data-type='ground'] { --t: #e2bf65; }
+[data-type='flying'] { --t: #a98ff3; }
+[data-type='psychic'] { --t: #f95587; }
+[data-type='bug'] { --t: #a6b91a; }
+[data-type='rock'] { --t: #b6a136; }
+[data-type='ghost'] { --t: #735797; }
+[data-type='dragon'] { --t: #6f35fc; }
+[data-type='dark'] { --t: #705746; }
+[data-type='steel'] { --t: #b7b7ce; }
+[data-type='fairy'] { --t: #d685ad; }
+
+/* Colores por tier: --tc */
+[data-tier='C'] { --tc: var(--tier-c); }
+[data-tier='B'] { --tc: var(--tier-b); }
+[data-tier='A'] { --tc: var(--tier-a); }
+[data-tier='S'] { --tc: var(--tier-s); }
+[data-tier='Z'] { --tc: var(--tier-z); }
+
 .slot {
   position: relative;
   display: flex;
@@ -569,10 +606,29 @@ code {
   gap: 0.15rem;
   min-height: 12.5rem;
   padding: 0.75rem 0.5rem;
-  background: var(--panel);
-  border: 2px solid var(--ink);
-  border-radius: 10px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--t, var(--line)) 30%, transparent), transparent 62%),
+    var(--panel);
+  border: 2px solid color-mix(in srgb, var(--tc, var(--line)) 70%, transparent);
+  border-radius: 12px;
   text-align: center;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.slot:hover {
+  transform: translateY(-3px);
+  border-color: var(--tc, var(--line));
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--tc, var(--line)) 30%, transparent);
+}
+
+.slot[data-tier='S'],
+.slot[data-tier='Z'] {
+  border-color: var(--tc, var(--line));
+  box-shadow: 0 0 14px color-mix(in srgb, var(--tc, var(--line)) 35%, transparent);
 }
 
 .slot--empty {
@@ -582,26 +638,74 @@ code {
   color: var(--muted);
 }
 
-.slot[data-shiny='true'] {
-  background: var(--shiny-bg);
+.slot--empty:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: var(--dash);
 }
 
 .slot__shiny {
   position: absolute;
   top: 0.4rem;
   left: 0.4rem;
+  z-index: 1;
   background: var(--shiny);
-  color: var(--ink);
-  font-size: 0.75rem;
+  color: #2a2000;
+  font-size: 0.7rem;
   font-weight: 800;
   padding: 0.05rem 0.5rem;
   border-radius: 999px;
 }
 
+/* Shiny: destellos que parpadean alrededor del Pokémon */
+.slot[data-shiny='true']::before,
+.slot[data-shiny='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-image:
+    radial-gradient(circle, #fff 0 1.5px, transparent 2.5px),
+    radial-gradient(circle, #ffe98a 0 1.5px, transparent 2.5px),
+    radial-gradient(circle, #fff 0 1px, transparent 2px),
+    radial-gradient(circle, #ffe98a 0 1px, transparent 2px);
+  background-size: 14px 14px;
+  background-position:
+    18% 30%,
+    82% 24%,
+    28% 66%,
+    76% 60%;
+  animation: shiny-twinkle 2.4s ease-in-out infinite;
+}
+
+.slot[data-shiny='true']::after {
+  background-position:
+    62% 14%,
+    12% 52%,
+    88% 78%,
+    46% 82%;
+  animation-delay: 1.2s;
+}
+
+@keyframes shiny-twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
 .slot__sprite {
+  position: relative;
   width: 96px;
   height: 96px;
   object-fit: contain;
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.35));
 }
 
 .slot__name {
@@ -612,21 +716,21 @@ code {
 }
 
 .slot__tier {
-  color: var(--dice);
-  font-size: 0.75rem;
+  padding: 0.05rem 0.6rem;
+  border: 1px solid var(--tc, var(--line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tc, var(--line)) 18%, transparent);
+  color: var(--tc, var(--line));
+  font-size: 0.72rem;
   font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-.slot[data-tier='S'],
-.slot[data-tier='Z'] {
-  border-color: var(--shiny);
-}
-
-.slot[data-tier='S'] .slot__tier,
 .slot[data-tier='Z'] .slot__tier {
-  color: var(--shiny);
+  background: linear-gradient(90deg, var(--tier-z), #7c6bff 55%, #4de1ff);
+  border-color: transparent;
+  color: #fff;
 }
 
 .slot__bst {
@@ -644,37 +748,42 @@ code {
 
 .type-badge {
   padding: 0.05rem 0.5rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--t, var(--line));
   border-radius: 6px;
-  background: var(--soft);
+  background: color-mix(in srgb, var(--t, var(--line)) 28%, var(--soft));
   color: var(--ink);
   font-size: 0.7rem;
   font-weight: 800;
   text-transform: uppercase;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .slot,
+  .slot:hover {
+    transition: none;
+    transform: none;
+  }
+
+  .slot[data-shiny='true']::before,
+  .slot[data-shiny='true']::after {
+    animation: none;
+    opacity: 0.8;
+  }
+}
+
 .tier {
   padding: 0 0.55rem;
+  border: 1px solid var(--tc, var(--line));
   border-radius: 999px;
-  background: var(--soft);
-  font-weight: 700;
-}
-
-.tier[data-tier='B'] {
-  background: var(--soft-b);
-}
-
-.tier[data-tier='A'] {
-  background: var(--soft-a);
-}
-
-.tier[data-tier='S'] {
-  background: var(--shiny);
+  background: color-mix(in srgb, var(--tc, var(--line)) 18%, transparent);
+  color: var(--tc, var(--line));
+  font-weight: 800;
 }
 
 .tier[data-tier='Z'] {
-  background: var(--ink);
-  color: var(--on-ink);
+  background: linear-gradient(90deg, var(--tier-z), #7c6bff 55%, #4de1ff);
+  border-color: transparent;
+  color: #fff;
 }
 
 /* Rankings */

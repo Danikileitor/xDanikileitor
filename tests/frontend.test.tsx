@@ -136,6 +136,14 @@ describe('PokemonCard', () => {
     expect(card.querySelector('.slot__bst')?.textContent).toBe('BST 570');
   });
 
+  it('tags the card with its main type and every badge with its own type, so they can be coloured', () => {
+    const { container } = render(<PokemonCard pokemon={{ ...pokemon, types: ['ghost', 'fairy'], tier: 'A' }} />);
+    expect(container.querySelector('.slot')?.getAttribute('data-type')).toBe('ghost');
+    const badges = Array.from(container.querySelectorAll('.type-badge')).map((b) => b.getAttribute('data-type'));
+    expect(badges).toEqual(['ghost', 'fairy']);
+    expect(container.querySelector('.slot')?.getAttribute('data-tier')).toBe('A');
+  });
+
   it('names every type in Spanish', async () => {
     const { TYPE_NAMES_ES } = await import('../src/lib/typeNames');
     expect(Object.keys(TYPE_NAMES_ES)).toHaveLength(18);

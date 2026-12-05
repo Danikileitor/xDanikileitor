@@ -12,14 +12,14 @@ export function PokemonCard({ pokemon }: { pokemon?: OwnedPokemon }) {
   }
 
   return (
-    <div className="slot" data-shiny={pokemon.shiny} data-tier={pokemon.tier}>
+    <div className="slot" data-shiny={pokemon.shiny} data-tier={pokemon.tier} data-type={pokemon.types[0]}>
       {pokemon.shiny && <span className="slot__shiny">Shiny</span>}
       <span className="slot__tier">Tier {pokemon.tier}</span>
       <img className="slot__sprite" src={pokemon.sprite} alt="" width={96} height={96} loading="lazy" />
       <span className="slot__name">{pokemon.name.replace(/-/g, ' ')}</span>
       <span className="slot__types">
         {pokemon.types.map((t) => (
-          <span key={t} className="type-badge">
+          <span key={t} className="type-badge" data-type={t}>
             {TYPE_NAMES_ES[t] ?? t}
           </span>
         ))}
