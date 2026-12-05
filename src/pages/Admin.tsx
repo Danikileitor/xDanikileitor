@@ -1,10 +1,16 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { callAdmin } from '../lib/adminApi';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
+import { callAdmin } from "../lib/adminApi";
 
-const STORAGE_KEY = 'admin-key';
+const STORAGE_KEY = "admin-key";
 const MAX_BACKFILL_PASSES = 60;
 const MAX_GIFT_PASSES = 60;
-const TIERS = ['C', 'B', 'A', 'S', 'Z'] as const;
+const TIERS = ["C", "B", "A", "S", "Z"] as const;
 
 interface GiftReply {
   processed: number;
@@ -20,13 +26,19 @@ const parseLogins = (text: string) => [
   ...new Set(
     text
       .split(/[\s,;]+/)
-      .map((l) => l.replace(/^@/, '').toLowerCase())
+      .map((l) => l.replace(/^@/, "").toLowerCase())
       .filter(Boolean),
   ),
 ];
 
 interface Status {
-  counts: { users: number; followers: number; activity: number; battles: number; pokemonPool: number };
+  counts: {
+    users: number;
+    followers: number;
+    activity: number;
+    battles: number;
+    pokemonPool: number;
+  };
   twitch: {
     broadcaster: { connected: boolean; login?: string };
     bot: { connected: boolean; login?: string };
@@ -45,9 +57,9 @@ interface LogLine {
 
 const readKey = () => {
   try {
-    return sessionStorage.getItem(STORAGE_KEY) ?? '';
+    return sessionStorage.getItem(STORAGE_KEY) ?? "";
   } catch {
-    return '';
+    return "";
   }
 };
 const writeKey = (key: string | null) => {
@@ -61,58 +73,82 @@ const writeKey = (key: string | null) => {
 
 const errorText = (data: unknown) => {
   const e = (data as { error?: unknown } | null)?.error;
-  return typeof e === 'string' ? e : 'error desconocido';
+  return typeof e === "string" ? e : "error desconocido";
 };
 
 /** Panel de administración. No está en el menú; protegido por ADMIN_SECRET (lo comprueba cada función). */
 export function Admin() {
   const [key, setKey] = useState(readKey);
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
   const [log, setLog] = useState<LogLine[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
+  const lock = useRef(false);
 
-  const [giftMode, setGiftMode] = useState<'users' | 'all'>('users');
-  const [giftLogins, setGiftLogins] = useState('');
-  const [giftTier, setGiftTier] = useState<(typeof TIERS)[number]>('C');
-  const [giftCount, setGiftCount] = useState('1');
+  /** Ejecuta una sola acción a la vez: un segundo clic (o otro botón) mientras una corre se ignora. */
+  const exclusive = useCallback(
+    async (name: string, task: () => Promise<void>) => {
+      if (lock.current) return;
+      lock.current = true;
+      setBusy(name);
+      try {
+        await task();
+      } finally {
+        lock.current = false;
+        setBusy(null);
+      }
+    },
+    [],
+  );
+
+  const [giftMode, setGiftMode] = useState<"users" | "all">("users");
+  const [giftLogins, setGiftLogins] = useState("");
+  const [giftTier, setGiftTier] = useState<(typeof TIERS)[number]>("C");
+  const [giftCount, setGiftCount] = useState("1");
   const [giftAnnounce, setGiftAnnounce] = useState(true);
   const [giftError, setGiftError] = useState<string | null>(null);
 
-  const [newLogin, setNewLogin] = useState('');
+  const [newLogin, setNewLogin] = useState("");
   const [newFollower, setNewFollower] = useState(false);
   const [newError, setNewError] = useState<string | null>(null);
 
   useEffect(() => {
-    const meta = document.createElement('meta');
-    meta.name = 'robots';
-    meta.content = 'noindex, nofollow';
+    const meta = document.createElement("meta");
+    meta.name = "robots";
+    meta.content = "noindex, nofollow";
     document.head.appendChild(meta);
     return () => meta.remove();
   }, []);
 
   const write = useCallback((text: string, error = false) => {
-    setLog((l) => [...l, { at: new Date().toLocaleTimeString('es-ES'), text, error }]);
+    setLog((l) => [
+      ...l,
+      { at: new Date().toLocaleTimeString("es-ES"), text, error },
+    ]);
   }, []);
 
   const logout = useCallback(() => {
     writeKey(null);
-    setKey('');
+    setKey("");
     setStatus(null);
     setLog([]);
   }, []);
 
   const loadStatus = useCallback(
     async (secret: string) => {
-      const reply = await callAdmin<Status>('/api/admin-status', secret, 'POST');
-      if (reply.status === 401) return 'unauthorized' as const;
+      const reply = await callAdmin<Status>(
+        "/api/admin-status",
+        secret,
+        "POST",
+      );
+      if (reply.status === 401) return "unauthorized" as const;
       if (!reply.ok) {
         write(`No se pudo leer el estado: ${errorText(reply.data)}`, true);
-        return 'error' as const;
+        return "error" as const;
       }
       setStatus(reply.data);
-      return 'ok' as const;
+      return "ok" as const;
     },
     [write],
   );
@@ -120,7 +156,7 @@ export function Admin() {
   useEffect(() => {
     if (!key) return;
     void loadStatus(key).then((r) => {
-      if (r === 'unauthorized') logout();
+      if (r === "unauthorized") logout();
     });
   }, [key, loadStatus, logout]);
 
@@ -129,121 +165,174 @@ export function Admin() {
     setLoginError(null);
     const secret = input.trim();
     if (!secret) return;
-    const result = await loadStatus(secret);
-    if (result === 'unauthorized') return setLoginError('Clave incorrecta');
-    if (result === 'error') return setLoginError('No se pudo comprobar la clave. Inténtalo de nuevo.');
-    writeKey(secret);
-    setInput('');
-    setKey(secret);
+    await exclusive("login", async () => {
+      const result = await loadStatus(secret);
+      if (result === "unauthorized") return setLoginError("Clave incorrecta");
+      if (result === "error")
+        return setLoginError(
+          "No se pudo comprobar la clave. Inténtalo de nuevo.",
+        );
+      writeKey(secret);
+      setInput("");
+      setKey(secret);
+    });
   }
 
-  async function runSetup() {
-    setBusy('setup');
-    write('Creando suscripciones EventSub…');
-    const reply = await callAdmin<{ results?: Record<string, string> }>('/api/setup-eventsub', key, 'POST');
-    if (reply.ok) {
-      for (const [type, result] of Object.entries(reply.data.results ?? {})) {
-        write(`${type}: ${result}`, result.startsWith('error'));
-      }
-    } else {
-      write(`EventSub falló: ${errorText(reply.data)}`, true);
-    }
-    await loadStatus(key);
-    setBusy(null);
-  }
-
-  async function runBackfill() {
-    setBusy('backfill');
-    write('Dando recompensas a los followers antiguos…');
-    let rewarded = 0;
-    let followers = 0;
-    for (let pass = 1; pass <= MAX_BACKFILL_PASSES; pass++) {
-      const reply = await callAdmin<{ followers: number; processed: number; rewarded: number; finished: boolean }>(
-        '/api/backfill-followers',
+  const runSetup = () =>
+    exclusive("setup", async () => {
+      write("Creando suscripciones EventSub…");
+      const reply = await callAdmin<{ results?: Record<string, string> }>(
+        "/api/setup-eventsub",
         key,
-        'POST',
+        "POST",
       );
-      if (!reply.ok) {
-        write(`Backfill falló: ${errorText(reply.data)}`, true);
-        break;
+      if (reply.ok) {
+        for (const [type, result] of Object.entries(reply.data.results ?? {})) {
+          write(`${type}: ${result}`, result.startsWith("error"));
+        }
+      } else {
+        write(`EventSub falló: ${errorText(reply.data)}`, true);
       }
-      rewarded += reply.data.rewarded;
-      followers = reply.data.followers;
-      write(`Pasada ${pass}: ${reply.data.processed} de ${followers} followers revisados, ${reply.data.rewarded} recompensados`);
-      if (reply.data.finished) {
-        write(`Backfill terminado: ${rewarded} followers recompensados de ${followers}.`);
-        break;
+      await loadStatus(key);
+    });
+
+  const runBackfill = () =>
+    exclusive("backfill", async () => {
+      write("Dando recompensas a los followers antiguos…");
+      let rewarded = 0;
+      let followers = 0;
+      for (let pass = 1; pass <= MAX_BACKFILL_PASSES; pass++) {
+        const reply = await callAdmin<{
+          followers: number;
+          processed: number;
+          rewarded: number;
+          finished: boolean;
+        }>("/api/backfill-followers", key, "POST");
+        if (!reply.ok) {
+          write(`Backfill falló: ${errorText(reply.data)}`, true);
+          break;
+        }
+        rewarded += reply.data.rewarded;
+        followers = reply.data.followers;
+        write(
+          `Pasada ${pass}: ${reply.data.processed} de ${followers} followers revisados, ${reply.data.rewarded} recompensados`,
+        );
+        if (reply.data.finished) {
+          write(
+            `Backfill terminado: ${rewarded} followers recompensados de ${followers}.`,
+          );
+          break;
+        }
+        if (pass === MAX_BACKFILL_PASSES)
+          write("Backfill sin terminar: vuelve a lanzarlo.", true);
       }
-      if (pass === MAX_BACKFILL_PASSES) write('Backfill sin terminar: vuelve a lanzarlo.', true);
-    }
-    await loadStatus(key);
-    setBusy(null);
-  }
+      await loadStatus(key);
+    });
 
   async function runGift(event: FormEvent) {
     event.preventDefault();
     setGiftError(null);
     const count = Math.min(6, Math.max(1, Math.floor(Number(giftCount)) || 1));
     let logins = parseLogins(giftLogins);
-    if (giftMode === 'users' && logins.length === 0) return setGiftError('Indica al menos un usuario');
-    if (giftMode === 'all' && !window.confirm(`¿Regalar ${count} Pokémon de tier ${giftTier} a TODOS los usuarios?`)) return;
+    if (giftMode === "users" && logins.length === 0)
+      return setGiftError("Indica al menos un usuario");
+    if (
+      giftMode === "all" &&
+      !window.confirm(
+        `¿Regalar ${count} Pokémon de tier ${giftTier} a TODOS los usuarios?`,
+      )
+    )
+      return;
 
-    setBusy('gift');
-    const notFound = new Set<string>();
-    let processed = 0;
-    let gifted = 0;
-    let after: string | undefined;
-    write(giftMode === 'all' ? 'Regalando a todos los usuarios…' : `Regalando a ${logins.length} usuario(s)…`);
-    for (let pass = 1; pass <= MAX_GIFT_PASSES; pass++) {
-      const payload =
-        giftMode === 'all'
-          ? { mode: 'all', ...(after ? { after } : {}), count, tier: giftTier, announce: giftAnnounce }
-          : { mode: 'users', logins, count, tier: giftTier, announce: giftAnnounce };
-      const reply = await callAdmin<GiftReply>('/api/admin-gift', key, 'POST', payload);
-      if (!reply.ok) {
-        write(`Regalo falló: ${errorText(reply.data)}`, true);
-        break;
+    await exclusive("gift", async () => {
+      const notFound = new Set<string>();
+      let processed = 0;
+      let gifted = 0;
+      let after: string | undefined;
+      write(
+        giftMode === "all"
+          ? "Regalando a todos los usuarios…"
+          : `Regalando a ${logins.length} usuario(s)…`,
+      );
+      for (let pass = 1; pass <= MAX_GIFT_PASSES; pass++) {
+        const payload =
+          giftMode === "all"
+            ? {
+                mode: "all",
+                ...(after ? { after } : {}),
+                count,
+                tier: giftTier,
+                announce: giftAnnounce,
+              }
+            : {
+                mode: "users",
+                logins,
+                count,
+                tier: giftTier,
+                announce: giftAnnounce,
+              };
+        const reply = await callAdmin<GiftReply>(
+          "/api/admin-gift",
+          key,
+          "POST",
+          payload,
+        );
+        if (!reply.ok) {
+          write(`Regalo falló: ${errorText(reply.data)}`, true);
+          break;
+        }
+        processed += reply.data.processed;
+        gifted += reply.data.gifted;
+        reply.data.notFound?.forEach((l) => notFound.add(l));
+        if (reply.data.finished) {
+          write(`Regalo terminado: ${processed} usuarios, ${gifted} Pokémon.`);
+          break;
+        }
+        if (reply.data.processed === 0) {
+          write(
+            "Regalo detenido: no hubo progreso. Vuelve a intentarlo.",
+            true,
+          );
+          break;
+        }
+        after = reply.data.nextAfter;
+        logins = reply.data.remaining ?? logins;
       }
-      processed += reply.data.processed;
-      gifted += reply.data.gifted;
-      reply.data.notFound?.forEach((l) => notFound.add(l));
-      if (reply.data.finished) {
-        write(`Regalo terminado: ${processed} usuarios, ${gifted} Pokémon.`);
-        break;
-      }
-      if (reply.data.processed === 0) {
-        write('Regalo detenido: no hubo progreso. Vuelve a intentarlo.', true);
-        break;
-      }
-      after = reply.data.nextAfter;
-      logins = reply.data.remaining ?? logins;
-    }
-    if (notFound.size > 0) write(`No encontrados: ${[...notFound].join(', ')} (regístralos primero).`, true);
-    setBusy(null);
+      if (notFound.size > 0)
+        write(
+          `No encontrados: ${[...notFound].join(", ")} (regístralos primero).`,
+          true,
+        );
+    });
   }
 
   async function runRegister(event: FormEvent) {
     event.preventDefault();
     setNewError(null);
-    const login = newLogin.trim().replace(/^@/, '').toLowerCase();
-    if (!login) return setNewError('Escribe el usuario de Twitch');
-    setBusy('register');
-    const reply = await callAdmin<{ created: boolean; rewarded: boolean; user?: { displayName: string } }>(
-      '/api/admin-user',
-      key,
-      'POST',
-      { login, follower: newFollower },
-    );
-    if (!reply.ok) {
-      write(`Registro falló: ${errorText(reply.data)}`, true);
-    } else {
-      const name = reply.data.user?.displayName ?? login;
-      const extra = reply.data.rewarded ? ' (+100 puntos y regalo de bienvenida)' : '';
-      write(reply.data.created ? `${name} registrado${extra}.` : `${name} ya estaba registrado${extra}.`);
-      setNewLogin('');
-    }
-    await loadStatus(key);
-    setBusy(null);
+    const login = newLogin.trim().replace(/^@/, "").toLowerCase();
+    if (!login) return setNewError("Escribe el usuario de Twitch");
+    await exclusive("register", async () => {
+      const reply = await callAdmin<{
+        created: boolean;
+        rewarded: boolean;
+        user?: { displayName: string };
+      }>("/api/admin-user", key, "POST", { login, follower: newFollower });
+      if (!reply.ok) {
+        write(`Registro falló: ${errorText(reply.data)}`, true);
+      } else {
+        const name = reply.data.user?.displayName ?? login;
+        const extra = reply.data.rewarded
+          ? " (+100 puntos y regalo de bienvenida)"
+          : "";
+        write(
+          reply.data.created
+            ? `${name} registrado${extra}.`
+            : `${name} ya estaba registrado${extra}.`,
+        );
+        setNewLogin("");
+      }
+      await loadStatus(key);
+    });
   }
 
   if (!key) {
@@ -259,7 +348,7 @@ export function Admin() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
           />
-          <button type="submit" className="button">
+          <button type="submit" className="button" disabled={busy !== null}>
             Entrar
           </button>
           {loginError && (
@@ -274,12 +363,12 @@ export function Admin() {
 
   const cards: [string, number | string][] = status
     ? [
-        ['Usuarios', status.counts.users],
-        ['Followers conocidos', status.counts.followers],
-        ['Followers en Twitch', status.twitch.liveFollowers ?? '—'],
-        ['Líneas de chat', status.counts.activity],
-        ['Combates', status.counts.battles],
-        ['Pokémon en el catálogo', status.counts.pokemonPool],
+        ["Usuarios", status.counts.users],
+        ["Followers conocidos", status.counts.followers],
+        ["Followers en Twitch", status.twitch.liveFollowers ?? "—"],
+        ["Líneas de chat", status.counts.activity],
+        ["Combates", status.counts.battles],
+        ["Pokémon en el catálogo", status.counts.pokemonPool],
       ]
     : [];
 
@@ -288,10 +377,22 @@ export function Admin() {
       <div className="admin__head">
         <h1>Administración</h1>
         <div className="admin__head-actions">
-          <button type="button" className="button button--small" onClick={() => void loadStatus(key)}>
+          <button
+            type="button"
+            className="button button--small"
+            disabled={busy !== null}
+            onClick={() =>
+              void exclusive("status", async () => void (await loadStatus(key)))
+            }
+          >
             Actualizar estado
           </button>
-          <button type="button" className="button button--small" onClick={logout}>
+          <button
+            type="button"
+            className="button button--small"
+            disabled={busy !== null}
+            onClick={logout}
+          >
             Cerrar sesión
           </button>
         </div>
@@ -320,18 +421,26 @@ export function Admin() {
             <h2 id="twitch-title">Twitch</h2>
             <ul className="admin__list">
               <li>
-                Streamer:{' '}
-                {status.twitch.broadcaster.connected ? `conectado (${status.twitch.broadcaster.login})` : 'sin conectar'}
+                Streamer:{" "}
+                {status.twitch.broadcaster.connected
+                  ? `conectado (${status.twitch.broadcaster.login})`
+                  : "sin conectar"}
               </li>
-              <li>Bot: {status.twitch.bot.connected ? `conectado (${status.twitch.bot.login})` : 'sin conectar (se escribe con la cuenta del streamer)'}</li>
-              <li>Afiliado: {status.config.affiliate ? 'sí' : 'no'}</li>
+              <li>
+                Bot:{" "}
+                {status.twitch.bot.connected
+                  ? `conectado (${status.twitch.bot.login})`
+                  : "sin conectar (se escribe con la cuenta del streamer)"}
+              </li>
+              <li>Afiliado: {status.config.affiliate ? "sí" : "no"}</li>
             </ul>
             <h3>Suscripciones EventSub</h3>
             {status.eventsub.length > 0 ? (
               <ul className="admin__list">
                 {status.eventsub.map((s) => (
                   <li key={s.type}>
-                    <code>{s.type}</code> <span className="pill pill--outline">{s.status}</span>
+                    <code>{s.type}</code>{" "}
+                    <span className="pill pill--outline">{s.status}</span>
                   </li>
                 ))}
               </ul>
@@ -347,14 +456,27 @@ export function Admin() {
       <section className="section" aria-labelledby="actions-title">
         <h2 id="actions-title">Acciones</h2>
         <div className="admin__actions">
-          <button type="button" className="button" disabled={busy !== null} onClick={() => void runSetup()}>
+          <button
+            type="button"
+            className="button"
+            disabled={busy !== null}
+            onClick={() => void runSetup()}
+          >
             Crear suscripciones EventSub
           </button>
-          <button type="button" className="button" disabled={busy !== null} onClick={() => void runBackfill()}>
+          <button
+            type="button"
+            className="button"
+            disabled={busy !== null}
+            onClick={() => void runBackfill()}
+          >
             Dar recompensas a followers antiguos
           </button>
         </div>
-        <p className="status">Ambas son seguras de repetir: no duplican suscripciones ni recompensas.</p>
+        <p className="status">
+          Ambas son seguras de repetir: no duplican suscripciones ni
+          recompensas.
+        </p>
       </section>
 
       <section className="section" aria-labelledby="gift-title">
@@ -363,24 +485,46 @@ export function Admin() {
           <fieldset className="admin-form__row">
             <legend>Quién lo recibe</legend>
             <label>
-              <input type="radio" name="gift-mode" checked={giftMode === 'users'} onChange={() => setGiftMode('users')} />
+              <input
+                type="radio"
+                name="gift-mode"
+                checked={giftMode === "users"}
+                onChange={() => setGiftMode("users")}
+              />
               Usuarios concretos
             </label>
             <label>
-              <input type="radio" name="gift-mode" checked={giftMode === 'all'} onChange={() => setGiftMode('all')} />
+              <input
+                type="radio"
+                name="gift-mode"
+                checked={giftMode === "all"}
+                onChange={() => setGiftMode("all")}
+              />
               Todos los usuarios
             </label>
           </fieldset>
-          {giftMode === 'users' && (
+          {giftMode === "users" && (
             <>
-              <label htmlFor="gift-logins">Usuarios (separados por comas o espacios)</label>
-              <textarea id="gift-logins" rows={2} value={giftLogins} onChange={(e) => setGiftLogins(e.target.value)} />
+              <label htmlFor="gift-logins">
+                Usuarios (separados por comas o espacios)
+              </label>
+              <textarea
+                id="gift-logins"
+                rows={2}
+                value={giftLogins}
+                onChange={(e) => setGiftLogins(e.target.value)}
+              />
             </>
           )}
           <div className="admin-form__row">
             <label>
               Tier del regalo
-              <select value={giftTier} onChange={(e) => setGiftTier(e.target.value as (typeof TIERS)[number])}>
+              <select
+                value={giftTier}
+                onChange={(e) =>
+                  setGiftTier(e.target.value as (typeof TIERS)[number])
+                }
+              >
                 {TIERS.map((t) => (
                   <option key={t} value={t}>
                     {t}
@@ -390,16 +534,26 @@ export function Admin() {
             </label>
             <label>
               Cantidad por usuario
-              <input type="number" min={1} max={6} value={giftCount} onChange={(e) => setGiftCount(e.target.value)} />
+              <input
+                type="number"
+                min={1}
+                max={6}
+                value={giftCount}
+                onChange={(e) => setGiftCount(e.target.value)}
+              />
             </label>
             <label>
-              <input type="checkbox" checked={giftAnnounce} onChange={(e) => setGiftAnnounce(e.target.checked)} />
+              <input
+                type="checkbox"
+                checked={giftAnnounce}
+                onChange={(e) => setGiftAnnounce(e.target.checked)}
+              />
               Avisar en el chat
             </label>
           </div>
           <p className="status">
-            Con el equipo completo, el regalo mejora al Pokémon de menor BST (como un premio normal). No gasta los
-            premios por puntos.
+            Con el equipo completo, el regalo mejora al Pokémon de menor BST
+            (como un premio normal). No gasta los premios por puntos.
           </p>
           <button type="submit" className="button" disabled={busy !== null}>
             Regalar Pokémon
@@ -416,9 +570,17 @@ export function Admin() {
         <h2 id="register-title">Registrar usuario</h2>
         <form className="admin-form" onSubmit={runRegister}>
           <label htmlFor="new-login">Usuario de Twitch</label>
-          <input id="new-login" value={newLogin} onChange={(e) => setNewLogin(e.target.value)} />
+          <input
+            id="new-login"
+            value={newLogin}
+            onChange={(e) => setNewLogin(e.target.value)}
+          />
           <label>
-            <input type="checkbox" checked={newFollower} onChange={(e) => setNewFollower(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={newFollower}
+              onChange={(e) => setNewFollower(e.target.checked)}
+            />
             Es follower (+100 puntos y regalo de bienvenida)
           </label>
           <button type="submit" className="button" disabled={busy !== null}>
@@ -435,9 +597,11 @@ export function Admin() {
       <section className="section" aria-labelledby="log-title">
         <h2 id="log-title">Registro</h2>
         <ol className="admin__log" role="log" aria-live="polite">
-          {log.length === 0 && <li className="status">Aún no has lanzado nada.</li>}
+          {log.length === 0 && (
+            <li className="status">Aún no has lanzado nada.</li>
+          )}
           {log.map((l, i) => (
-            <li key={i} className={l.error ? 'admin__log-error' : undefined}>
+            <li key={i} className={l.error ? "admin__log-error" : undefined}>
               <time>{l.at}</time> {l.text}
             </li>
           ))}

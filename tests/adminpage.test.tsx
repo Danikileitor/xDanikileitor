@@ -301,3 +301,92 @@ describe('/admin: register a user', () => {
     expect(userCalls()).toHaveLength(0);
   });
 });
+
+describe('/admin: no double runs', () => {
+  const deferred = () => {
+    let resolve!: (v: unknown) => void;
+    const promise = new Promise((r) => (resolve = r));
+    return { promise, resolve };
+  };
+  const actionNames = [
+    'Crear suscripciones EventSub',
+    'Dar recompensas a followers antiguos',
+    'Regalar Pokémon',
+    'Registrar usuario',
+    'Actualizar estado',
+    'Cerrar sesión',
+  ];
+
+  async function openWithSlow(path: string) {
+    const slow = deferred();
+    callAdmin.mockImplementation(async (p: string) =>
+      p === path ? slow.promise : { ok: true, status: 200, data: status },
+    );
+    renderAdmin();
+    await login();
+    await screen.findByText('Usuarios');
+    return slow;
+  }
+
+  it('disables every button while an action runs, and ignores a second click', async () => {
+    const slow = await openWithSlow('/api/setup-eventsub');
+    const button = screen.getByRole('button', { name: 'Crear suscripciones EventSub' });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    for (const name of actionNames) {
+      expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(true);
+    }
+    expect(callAdmin.mock.calls.filter((c) => c[0] === '/api/setup-eventsub')).toHaveLength(1);
+
+    slow.resolve({ ok: true, status: 200, data: { results: {} } });
+    await waitFor(() =>
+      expect((screen.getByRole('button', { name: 'Crear suscripciones EventSub' }) as HTMLButtonElement).disabled).toBe(false),
+    );
+    for (const name of actionNames) {
+      expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(false);
+    }
+  });
+
+  it('locks the gift form while it is sending', async () => {
+    const slow = await openWithSlow('/api/admin-gift');
+    fireEvent.change(screen.getByLabelText('Usuarios (separados por comas o espacios)'), { target: { value: 'ana' } });
+    const button = screen.getByRole('button', { name: 'Regalar Pokémon' });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(callAdmin.mock.calls.filter((c) => c[0] === '/api/admin-gift')).toHaveLength(1);
+    slow.resolve({ ok: true, status: 200, data: { processed: 1, gifted: 1, finished: true } });
+    await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
+  });
+
+  it('locks the refresh button while the status is loading', async () => {
+    renderAdmin();
+    await login();
+    await screen.findByText('Usuarios');
+    const statusCalls = () => callAdmin.mock.calls.filter((c) => c[0] === '/api/admin-status').length;
+    const before = statusCalls();
+    const slowStatus = deferred();
+    callAdmin.mockImplementation(async () => slowStatus.promise);
+    const refresh = screen.getByRole('button', { name: 'Actualizar estado' });
+    fireEvent.click(refresh);
+    fireEvent.click(refresh);
+    expect((refresh as HTMLButtonElement).disabled).toBe(true);
+    expect(statusCalls()).toBe(before + 1);
+    slowStatus.resolve({ ok: true, status: 200, data: status });
+    await waitFor(() => expect((refresh as HTMLButtonElement).disabled).toBe(false));
+  });
+
+  it('disables the login button while the key is being checked', async () => {
+    const slow = deferred();
+    callAdmin.mockImplementation(async () => slow.promise);
+    renderAdmin();
+    fireEvent.change(screen.getByLabelText('Clave de administrador'), { target: { value: 'buena' } });
+    const enter = screen.getByRole('button', { name: 'Entrar' });
+    fireEvent.click(enter);
+    fireEvent.click(enter);
+    expect((enter as HTMLButtonElement).disabled).toBe(true);
+    expect(callAdmin).toHaveBeenCalledTimes(1);
+    slow.resolve({ ok: true, status: 200, data: status });
+    await screen.findByText('Usuarios');
+  });
+});
