@@ -13,6 +13,8 @@ export interface RankItem {
   login: string;
   displayName: string;
   value: number;
+  /** Foto de perfil de Twitch, si se ha podido obtener. */
+  avatar?: string;
 }
 
 export interface Battles {

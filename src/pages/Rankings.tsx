@@ -1,43 +1,113 @@
-import { useCallback, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { getRanking, type RankBy } from '../lib/api';
-import { usePolling } from '../lib/usePolling';
+import { useCallback, useState } from "react";
+import { Link } from "react-router-dom";
+import { getRanking, type RankBy } from "../lib/api";
+import { usePolling } from "../lib/usePolling";
 
 const TABS: { by: RankBy; label: string; unit: string }[] = [
-  { by: 'points', label: 'Puntos', unit: 'puntos' },
-  { by: 'messages', label: 'Mensajes', unit: 'mensajes' },
-  { by: 'emotes', label: 'Emotes', unit: 'emotes' },
-  { by: 'wins', label: 'Victorias', unit: 'victorias' },
-  { by: 'bst', label: 'Equipo (BST)', unit: 'BST' },
+  { by: "points", label: "Puntos", unit: "puntos" },
+  { by: "messages", label: "Mensajes", unit: "mensajes" },
+  { by: "emotes", label: "Emotes", unit: "emotes" },
+  { by: "wins", label: "Victorias", unit: "victorias" },
+  { by: "bst", label: "Equipo (BST)", unit: "BST" },
 ];
+
+function Avatar({
+  name,
+  src,
+  size = "md",
+}: {
+  name: string;
+  src?: string;
+  size?: "md" | "lg";
+}) {
+  return src ? (
+    <img
+      className={`avatar avatar--${size}`}
+      src={src}
+      alt={name}
+      width={size === "lg" ? 72 : 36}
+      height={size === "lg" ? 72 : 36}
+      loading="lazy"
+    />
+  ) : (
+    <span
+      className={`avatar avatar--${size} avatar--initial`}
+      aria-hidden="true"
+    >
+      {name.charAt(0).toUpperCase()}
+    </span>
+  );
+}
+
+const PODIUM_ORDER = [1, 0, 2];
 
 function RankingTable({ by, unit }: { by: RankBy; unit: string }) {
   const fetchRanking = useCallback(() => getRanking(by), [by]);
   const { data, error } = usePolling(fetchRanking, 45_000);
 
-  if (error && !data) return <p className="status status--error">No se pudo cargar el ranking. Se reintenta solo.</p>;
+  if (error && !data)
+    return (
+      <p className="status status--error">
+        No se pudo cargar el ranking. Se reintenta solo.
+      </p>
+    );
   if (!data) return <p className="status">Cargando ranking…</p>;
-  if (data.length === 0) return <p className="empty">Aún no hay nadie en este ranking. Escribe en el chat para ser el primero.</p>;
+  if (data.length === 0)
+    return (
+      <p className="empty">
+        Aún no hay nadie en este ranking. Escribe en el chat para ser el
+        primero.
+      </p>
+    );
+
+  const top = data.slice(0, 3);
+  const rest = data.slice(3);
 
   return (
-    <ol className="ranking">
-      {data.map((r, i) => (
-        <li key={r.login} className="ranking__row" data-podium={i < 3}>
-          <span className="ranking__pos">{i + 1}</span>
-          <Link to={`/usuario/${r.login}`} className="ranking__name">
-            {r.displayName}
-          </Link>
-          <span className="ranking__value">
-            {r.value.toLocaleString('es-ES')} <span className="ranking__unit">{unit}</span>
-          </span>
-        </li>
-      ))}
-    </ol>
+    <>
+      <ol className="podium" aria-label="Podio">
+        {PODIUM_ORDER.filter((i) => top[i]).map((i) => {
+          const r = top[i];
+          return (
+            <li key={r.login} className="podium__place" data-place={i + 1}>
+              <Avatar name={r.displayName} src={r.avatar} size="lg" />
+              <Link to={`/usuario/${r.login}`} className="podium__name">
+                {r.displayName}
+              </Link>
+              <span className="podium__value">
+                {r.value.toLocaleString("es-ES")}{" "}
+                <span className="ranking__unit">{unit}</span>
+              </span>
+              <span className="podium__step" aria-label={`Puesto ${i + 1}`}>
+                {i + 1}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      {rest.length > 0 && (
+        <ol className="ranking" start={4} aria-label="Resto del ranking">
+          {rest.map((r, i) => (
+            <li key={r.login} className="ranking__row">
+              <span className="ranking__pos">{i + 4}</span>
+              <Avatar name={r.displayName} src={r.avatar} />
+              <Link to={`/usuario/${r.login}`} className="ranking__name">
+                {r.displayName}
+              </Link>
+              <span className="ranking__value">
+                {r.value.toLocaleString("es-ES")}{" "}
+                <span className="ranking__unit">{unit}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </>
   );
 }
 
 export function Rankings() {
-  const [by, setBy] = useState<RankBy>('points');
+  const [by, setBy] = useState<RankBy>("points");
   const active = TABS.find((t) => t.by === by)!;
 
   return (

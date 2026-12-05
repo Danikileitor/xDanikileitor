@@ -826,10 +826,10 @@ code {
 
 .ranking__row {
   display: grid;
-  grid-template-columns: 2.5rem 1fr auto;
-  align-items: baseline;
+  grid-template-columns: 2.5rem 2.25rem 1fr auto;
+  align-items: center;
   gap: 0.75rem;
-  padding: 0.65rem 0;
+  padding: 0.5rem 0;
   border-top: 1px solid var(--line);
 }
 
@@ -862,6 +862,111 @@ code {
 .ranking__unit {
   font-weight: 500;
   color: var(--muted);
+}
+
+/* Avatares y podio */
+.avatar {
+  display: block;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--line);
+}
+
+.avatar--md {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.avatar--lg {
+  width: 4.5rem;
+  height: 4.5rem;
+  border: 3px solid var(--tc, var(--line));
+}
+
+.avatar--initial {
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 0.75rem;
+  max-width: 44rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.podium__place {
+  --tc: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  text-align: center;
+  min-width: 0;
+}
+
+.podium__place[data-place='1'] {
+  --tc: var(--shiny);
+  order: 2;
+}
+.podium__place[data-place='2'] {
+  --tc: #c3cbd9;
+  order: 1;
+}
+.podium__place[data-place='3'] {
+  --tc: #d98b4f;
+  order: 3;
+}
+
+.podium__place[data-place='1'] .avatar--lg {
+  width: 5.5rem;
+  height: 5.5rem;
+  box-shadow: 0 0 1.5rem color-mix(in srgb, var(--shiny) 55%, transparent);
+}
+
+.podium__name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 800;
+}
+
+.podium__value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+}
+
+.podium__step {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  margin-top: 0.4rem;
+  border-radius: 0.6rem 0.6rem 0 0;
+  background: color-mix(in srgb, var(--tc) 22%, transparent);
+  border: 1px solid var(--tc);
+  border-bottom: 0;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--tc);
+  height: 3.5rem;
+}
+
+.podium__place[data-place='1'] .podium__step {
+  height: 5.5rem;
+}
+.podium__place[data-place='2'] .podium__step {
+  height: 4.25rem;
 }
 
 /* Listas, buscador y perfil */
