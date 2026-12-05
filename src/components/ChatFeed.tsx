@@ -1,20 +1,61 @@
-import { useEffect, useRef } from 'react';
-import type { ActivityDoc } from '../../shared/types';
-import { getActivity } from '../lib/api';
-import { usePolling } from '../lib/usePolling';
+import { useEffect, useRef } from "react";
+import type { ActivityDoc } from "../../shared/types";
+import { getActivity } from "../lib/api";
+import { usePolling } from "../lib/usePolling";
 
 const REFRESH_MS = 4_000;
 const NEAR_BOTTOM_PX = 48;
 
 function gainedLabel(entry: ActivityDoc): string | null {
-  if (entry.kind === 'follow') return `+${entry.gained} (FOLLOW)`;
+  if (entry.kind === "follow") return `+${entry.gained} (FOLLOW)`;
   if (entry.gained <= 0) return null;
-  return entry.emotes > 0 ? `+${entry.gained} (MSG + ${entry.emotes}E)` : `+${entry.gained} (MSG)`;
+  return entry.emotes > 0
+    ? `+${entry.gained} (MSG + ${entry.emotes}E)`
+    : `+${entry.gained} (MSG)`;
+}
+
+const pretty = (name: string) => name.replace(/-/g, " ");
+
+function awardVerb(a: NonNullable<ActivityDoc["award"]>): string {
+  if (a.outcome === "shiny") return "ha hecho shiny a";
+  if (a.outcome === "tier" || a.outcome === "bst")
+    return `ha mejorado a ${pretty(a.from ?? "?")} en`;
+  return a.gift ? "recibe de regalo a" : "ha conseguido a";
+}
+
+function AwardRow({ entry }: { entry: ActivityDoc }) {
+  const a = entry.award!;
+  return (
+    <li className="feed__row feed__row--award" data-tier={a.tier}>
+      <img
+        className="feed__sprite"
+        src={a.sprite}
+        alt={pretty(a.name)}
+        width={32}
+        height={32}
+        loading="lazy"
+      />
+      <strong className="feed__name">{entry.displayName}</strong>
+      <span className="feed__text">{awardVerb(a)}</span>
+      <strong className="feed__mon">{pretty(a.name)}</strong>
+      <span className="tier" data-tier={a.tier}>
+        Tier {a.tier}
+      </span>
+      {a.shiny && a.outcome !== "shiny" && (
+        <span className="feed__shiny">✨ Shiny</span>
+      )}
+    </li>
+  );
 }
 
 function HeartBadge() {
   return (
-    <span className="feed__badge" role="img" aria-label="Follower" title="Follower">
+    <span
+      className="feed__badge"
+      role="img"
+      aria-label="Follower"
+      title="Follower"
+    >
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <path
           fill="currentColor"
@@ -40,30 +81,56 @@ export function ChatFeed() {
 
   const onScroll = () => {
     const el = box.current;
-    if (el) stuck.current = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM_PX;
+    if (el)
+      stuck.current =
+        el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM_PX;
   };
 
   return (
     <div className="feed">
       {data && data.length > 0 ? (
-        <ol className="feed__list" role="log" aria-live="polite" aria-label="Chat en directo" ref={box} onScroll={onScroll}>
+        <ol
+          className="feed__list"
+          role="log"
+          aria-live="polite"
+          aria-label="Chat en directo"
+          ref={box}
+          onScroll={onScroll}
+        >
           {data.map((e, i) => {
+            if (e.kind === "award" && e.award)
+              return <AwardRow key={`${e.at}-${e.login}-${i}`} entry={e} />;
             const gained = gainedLabel(e);
             return (
-              <li key={`${e.at}-${e.login}-${i}`} className={e.kind === 'follow' ? 'feed__row feed__row--follow' : 'feed__row'}>
+              <li
+                key={`${e.at}-${e.login}-${i}`}
+                className={
+                  e.kind === "follow"
+                    ? "feed__row feed__row--follow"
+                    : "feed__row"
+                }
+              >
                 {e.follower && <HeartBadge />}
                 <strong className="feed__name">{e.displayName}</strong>
                 <span className="feed__pts">{e.totalPoints} PTS</span>
-                <span className="feed__text">{e.kind === 'follow' ? 'ha empezado a seguir el canal' : e.text}</span>
+                <span className="feed__text">
+                  {e.kind === "follow"
+                    ? "ha empezado a seguir el canal"
+                    : e.text}
+                </span>
                 {gained && <span className="feed__gain">{gained}</span>}
               </li>
             );
           })}
         </ol>
       ) : error ? (
-        <p className="status status--error feed__empty">No se pudo cargar el chat. Se reintenta solo.</p>
+        <p className="status status--error feed__empty">
+          No se pudo cargar el chat. Se reintenta solo.
+        </p>
       ) : data ? (
-        <p className="status feed__empty">Aún no hay mensajes. Escribe en el chat de Twitch para aparecer aquí.</p>
+        <p className="status feed__empty">
+          Aún no hay mensajes. Escribe en el chat de Twitch para aparecer aquí.
+        </p>
       ) : (
         <p className="status feed__empty">Cargando el chat…</p>
       )}

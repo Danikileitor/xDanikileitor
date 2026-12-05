@@ -79,7 +79,7 @@ export interface ConfigDoc {
  * `gained` son los puntos de ese mensaje (0 si cayó dentro del cooldown); `emotes` los emotes que contaron.
  */
 export interface ActivityDoc {
-  kind: 'chat' | 'follow';
+  kind: 'chat' | 'follow' | 'award';
   at: number;
   login: string;
   displayName: string;
@@ -88,4 +88,16 @@ export interface ActivityDoc {
   gained: number;
   emotes: number;
   text?: string;
+  /** Solo en `kind: 'award'`: el Pokémon que entró (o mejoró) y cómo. */
+  award?: {
+    name: string;
+    tier: Tier;
+    shiny: boolean;
+    sprite: string;
+    /** added = Pokémon nuevo, tier = mejora de tier, bst = mejora de BST (equipo Z), shiny = pasa a shiny */
+    outcome: 'added' | 'tier' | 'bst' | 'shiny';
+    gift: boolean;
+    /** Nombre del Pokémon al que sustituye, si es una mejora. */
+    from?: string;
+  };
 }

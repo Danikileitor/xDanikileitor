@@ -11,6 +11,18 @@ const entries: ActivityDoc[] = [
   { kind: 'follow', at: 4, login: 'bea', displayName: 'Bea', follower: true, totalPoints: 100, gained: 100, emotes: 0 },
 ];
 
+const award = (outcome: 'added' | 'tier' | 'bst' | 'shiny', extra = {}): ActivityDoc => ({
+  kind: 'award',
+  at: 5,
+  login: 'eli',
+  displayName: 'Eli',
+  follower: true,
+  totalPoints: 500,
+  gained: 0,
+  emotes: 0,
+  award: { name: 'flutter-mane', tier: 'S', shiny: false, sprite: 'fm.png', outcome, gift: false, ...extra },
+});
+
 const getActivity = vi.fn(async () => entries);
 vi.mock('../src/lib/api', () => ({ getActivity: () => getActivity() }));
 
@@ -75,5 +87,31 @@ describe('ChatFeed', () => {
     render(<ChatFeed />);
     await screen.findByText('o7 miau');
     expect(screen.getByRole('log').getAttribute('aria-live')).toBe('polite');
+  });
+
+  it('shows a Pokémon won with its sprite, name and tier', async () => {
+    getActivity.mockImplementation(async () => [award('added')]);
+    render(<ChatFeed />);
+    const row = (await screen.findByText(/ha conseguido a/)).closest('li')!;
+    expect(within(row).getByText('flutter mane')).toBeTruthy();
+    expect(within(row).getByText('Tier S')).toBeTruthy();
+    expect(within(row).getByRole('img', { name: 'flutter mane' }).getAttribute('src')).toBe('fm.png');
+    expect(row.getAttribute('data-tier')).toBe('S');
+  });
+
+  it('words each kind of award', async () => {
+    getActivity.mockImplementation(async () => [
+      award('tier', { from: 'rattata' }),
+      award('bst', { from: 'mewtwo', tier: 'Z', name: 'miraidon' }),
+      award('shiny', { tier: 'Z', name: 'miraidon' }),
+      award('added', { gift: true }),
+      award('added', { shiny: true }),
+    ]);
+    render(<ChatFeed />);
+    expect(await screen.findByText(/ha mejorado a rattata en/)).toBeTruthy();
+    expect(screen.getByText(/ha mejorado a mewtwo en/)).toBeTruthy();
+    expect(screen.getByText(/ha hecho shiny a/)).toBeTruthy();
+    expect(screen.getByText(/recibe de regalo a/)).toBeTruthy();
+    expect(screen.getByText('✨ Shiny')).toBeTruthy();
   });
 });

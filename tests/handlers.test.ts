@@ -348,7 +348,7 @@ describe('live chat feed', () => {
   it('records a chat message with its author, total points and what it earned', async () => {
     const t = setup({ users: [{ ...userDoc('ana', [], 10), followed: true }] });
     await t.send('channel.chat.message', chat('ana', 'hola a todos'));
-    expect(t.activity).toEqual([
+    expect(t.activity.filter((a) => a.kind !== 'award')).toEqual([
       {
         kind: 'chat',
         at: 1_000_000,
@@ -397,7 +397,7 @@ describe('live chat feed', () => {
   it('records a follow with its 100 points', async () => {
     const t = setup();
     await t.send('channel.follow', { user_id: 'id-bea', user_login: 'bea', user_name: 'Bea' });
-    expect(t.activity).toEqual([
+    expect(t.activity.filter((a) => a.kind !== 'award')).toEqual([
       {
         kind: 'follow',
         at: 1_000_000,
@@ -418,7 +418,7 @@ describe('live chat feed', () => {
     await t.send('channel.follow', follow);
     await t.send('channel.chat.message', chat('nightbot', 'hola'));
     await t.send('channel.chat.message', { ...chat('streamer', 'hola'), chatter_user_id: BROADCASTER_ID });
-    expect(t.activity).toHaveLength(1);
+    expect(t.activity.filter((a) => a.kind !== 'award')).toHaveLength(1);
   });
 
   it('cuts very long messages', async () => {
@@ -565,5 +565,79 @@ describe('registerUser (admin)', () => {
     const second = await registerUser(t.deps, profile, { follower: true });
     expect(second).toEqual({ created: false, rewarded: false });
     expect(t.users.get('id-zoe')!.points).toBe(350);
+  });
+});
+
+describe('award lines in the live feed', () => {
+  const pool = [species(1, 'mon-c', 'C', 300), species(2, 'mon-b', 'B', 420)];
+  const awards = (t: ReturnType<typeof setup>) => t.activity.filter((a) => a.kind === 'award');
+
+  it('records a Pokémon won with points, right after the chat line that earned it', async () => {
+    const t = setup({ pool, users: [userDoc('ana', [], 499)] });
+    await t.send('channel.chat.message', chat('ana', 'hola'));
+    const [line] = awards(t);
+    expect(line).toMatchObject({
+      kind: 'award',
+      login: 'ana',
+      totalPoints: 500,
+      gained: 0,
+      award: { name: 'mon-c', tier: 'C', shiny: false, outcome: 'added', gift: false },
+    });
+    expect(line.award?.sprite).toBeTruthy();
+    const chatLine = t.activity.find((a) => a.kind === 'chat')!;
+    expect(line.at).toBeGreaterThan(chatLine.at);
+  });
+
+  it('records an upgrade with the Pokémon it replaces', async () => {
+    const six = [1, 2, 3, 4, 5, 6].map((i) => ({ ...mon(`m${i}`, 'normal', 300 + i), speciesId: 10 + i, tier: 'C' as const }));
+    const t = setup({ pool, users: [{ ...userDoc('ana', six, 499), awardCount: 0 }] });
+    await t.send('channel.chat.message', chat('ana', 'hola'));
+    expect(awards(t)[0].award).toMatchObject({ outcome: 'tier', tier: 'B', from: 'm1' });
+  });
+
+  it('records the welcome gift of a new follower as a gift', async () => {
+    const t = setup({ pool });
+    await t.send('channel.follow', { user_id: 'id-bea', user_login: 'bea', user_name: 'Bea' });
+    expect([...t.activity].sort((x, y) => x.at - y.at).map((a) => a.kind)).toEqual(['follow', 'award']);
+    expect(awards(t)[0].award).toMatchObject({ gift: true, outcome: 'added', tier: 'C' });
+  });
+
+  it('does not record anything when nothing was awarded', async () => {
+    const t = setup({ pool, users: [userDoc('ana', [], 10)] });
+    await t.send('channel.chat.message', chat('ana', 'hola'));
+    expect(awards(t)).toHaveLength(0);
+  });
+
+  it('does not record a phantom award when the save conflicts and the write is retried', async () => {
+    const t = setup({ pool, users: [userDoc('ana', [], 499)], barriers: { getUserById: 2 } });
+    await Promise.all([
+      t.send('channel.chat.message', chat('ana', 'uno'), 'ev-a'),
+      t.send('channel.chat.message', chat('ana', 'dos'), 'ev-b'),
+    ]);
+    expect(t.users.get('id-ana')!.team).toHaveLength(1);
+    expect(awards(t)).toHaveLength(1);
+  });
+
+  it('stays silent for the follower backfill and for manual registration', async () => {
+    const t = setup({ pool });
+    await grantFollowerRewards(t.deps, [{ id: 'id-a', login: 'a', displayName: 'a' }]);
+    await registerUser(t.deps, { id: 'id-b', login: 'b', displayName: 'b' }, { follower: true });
+    expect(awards(t)).toHaveLength(0);
+  });
+
+  it('records admin gifts only when announced to a few users', async () => {
+    const target = (login: string) => ({ id: `id-${login}`, login, displayName: login });
+    const few = setup({ pool });
+    await giftToUsers(few.deps, [target('ana')], { count: 2, tier: 'C', announce: true });
+    expect(awards(few)).toHaveLength(2);
+    expect(awards(few)[0].award?.gift).toBe(true);
+
+    const silent = setup({ pool });
+    await giftToUsers(silent.deps, [target('ana')], { count: 1, tier: 'C', announce: false });
+    expect(awards(silent)).toHaveLength(0);
+
+    const many = setup({ pool });
+    await giftToUsers(many.deps, ['a', 'b', 'c', 'd'].map(target), { count: 1, tier: 'C', announce: true });
+    expect(awards(many)).toHaveLength(0);
   });
 });
