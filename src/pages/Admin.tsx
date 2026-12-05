@@ -3,6 +3,27 @@ import { callAdmin } from '../lib/adminApi';
 
 const STORAGE_KEY = 'admin-key';
 const MAX_BACKFILL_PASSES = 60;
+const MAX_GIFT_PASSES = 60;
+const TIERS = ['C', 'B', 'A', 'S', 'Z'] as const;
+
+interface GiftReply {
+  processed: number;
+  gifted: number;
+  finished: boolean;
+  notFound?: string[];
+  remaining?: string[];
+  nextAfter?: string;
+}
+
+/** "@Ana, bea  CY, ana" → ["ana", "bea", "cy"] */
+const parseLogins = (text: string) => [
+  ...new Set(
+    text
+      .split(/[\s,;]+/)
+      .map((l) => l.replace(/^@/, '').toLowerCase())
+      .filter(Boolean),
+  ),
+];
 
 interface Status {
   counts: { users: number; followers: number; activity: number; battles: number; pokemonPool: number };
@@ -51,6 +72,17 @@ export function Admin() {
   const [status, setStatus] = useState<Status | null>(null);
   const [log, setLog] = useState<LogLine[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
+
+  const [giftMode, setGiftMode] = useState<'users' | 'all'>('users');
+  const [giftLogins, setGiftLogins] = useState('');
+  const [giftTier, setGiftTier] = useState<(typeof TIERS)[number]>('C');
+  const [giftCount, setGiftCount] = useState('1');
+  const [giftAnnounce, setGiftAnnounce] = useState(true);
+  const [giftError, setGiftError] = useState<string | null>(null);
+
+  const [newLogin, setNewLogin] = useState('');
+  const [newFollower, setNewFollower] = useState(false);
+  const [newError, setNewError] = useState<string | null>(null);
 
   useEffect(() => {
     const meta = document.createElement('meta');
@@ -143,6 +175,72 @@ export function Admin() {
         break;
       }
       if (pass === MAX_BACKFILL_PASSES) write('Backfill sin terminar: vuelve a lanzarlo.', true);
+    }
+    await loadStatus(key);
+    setBusy(null);
+  }
+
+  async function runGift(event: FormEvent) {
+    event.preventDefault();
+    setGiftError(null);
+    const count = Math.min(6, Math.max(1, Math.floor(Number(giftCount)) || 1));
+    let logins = parseLogins(giftLogins);
+    if (giftMode === 'users' && logins.length === 0) return setGiftError('Indica al menos un usuario');
+    if (giftMode === 'all' && !window.confirm(`¿Regalar ${count} Pokémon de tier ${giftTier} a TODOS los usuarios?`)) return;
+
+    setBusy('gift');
+    const notFound = new Set<string>();
+    let processed = 0;
+    let gifted = 0;
+    let after: string | undefined;
+    write(giftMode === 'all' ? 'Regalando a todos los usuarios…' : `Regalando a ${logins.length} usuario(s)…`);
+    for (let pass = 1; pass <= MAX_GIFT_PASSES; pass++) {
+      const payload =
+        giftMode === 'all'
+          ? { mode: 'all', ...(after ? { after } : {}), count, tier: giftTier, announce: giftAnnounce }
+          : { mode: 'users', logins, count, tier: giftTier, announce: giftAnnounce };
+      const reply = await callAdmin<GiftReply>('/api/admin-gift', key, 'POST', payload);
+      if (!reply.ok) {
+        write(`Regalo falló: ${errorText(reply.data)}`, true);
+        break;
+      }
+      processed += reply.data.processed;
+      gifted += reply.data.gifted;
+      reply.data.notFound?.forEach((l) => notFound.add(l));
+      if (reply.data.finished) {
+        write(`Regalo terminado: ${processed} usuarios, ${gifted} Pokémon.`);
+        break;
+      }
+      if (reply.data.processed === 0) {
+        write('Regalo detenido: no hubo progreso. Vuelve a intentarlo.', true);
+        break;
+      }
+      after = reply.data.nextAfter;
+      logins = reply.data.remaining ?? logins;
+    }
+    if (notFound.size > 0) write(`No encontrados: ${[...notFound].join(', ')} (regístralos primero).`, true);
+    setBusy(null);
+  }
+
+  async function runRegister(event: FormEvent) {
+    event.preventDefault();
+    setNewError(null);
+    const login = newLogin.trim().replace(/^@/, '').toLowerCase();
+    if (!login) return setNewError('Escribe el usuario de Twitch');
+    setBusy('register');
+    const reply = await callAdmin<{ created: boolean; rewarded: boolean; user?: { displayName: string } }>(
+      '/api/admin-user',
+      key,
+      'POST',
+      { login, follower: newFollower },
+    );
+    if (!reply.ok) {
+      write(`Registro falló: ${errorText(reply.data)}`, true);
+    } else {
+      const name = reply.data.user?.displayName ?? login;
+      const extra = reply.data.rewarded ? ' (+100 puntos y regalo de bienvenida)' : '';
+      write(reply.data.created ? `${name} registrado${extra}.` : `${name} ya estaba registrado${extra}.`);
+      setNewLogin('');
     }
     await loadStatus(key);
     setBusy(null);
@@ -257,6 +355,81 @@ export function Admin() {
           </button>
         </div>
         <p className="status">Ambas son seguras de repetir: no duplican suscripciones ni recompensas.</p>
+      </section>
+
+      <section className="section" aria-labelledby="gift-title">
+        <h2 id="gift-title">Regalar Pokémon</h2>
+        <form className="admin-form" onSubmit={runGift}>
+          <fieldset className="admin-form__row">
+            <legend>Quién lo recibe</legend>
+            <label>
+              <input type="radio" name="gift-mode" checked={giftMode === 'users'} onChange={() => setGiftMode('users')} />
+              Usuarios concretos
+            </label>
+            <label>
+              <input type="radio" name="gift-mode" checked={giftMode === 'all'} onChange={() => setGiftMode('all')} />
+              Todos los usuarios
+            </label>
+          </fieldset>
+          {giftMode === 'users' && (
+            <>
+              <label htmlFor="gift-logins">Usuarios (separados por comas o espacios)</label>
+              <textarea id="gift-logins" rows={2} value={giftLogins} onChange={(e) => setGiftLogins(e.target.value)} />
+            </>
+          )}
+          <div className="admin-form__row">
+            <label>
+              Tier del regalo
+              <select value={giftTier} onChange={(e) => setGiftTier(e.target.value as (typeof TIERS)[number])}>
+                {TIERS.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Cantidad por usuario
+              <input type="number" min={1} max={6} value={giftCount} onChange={(e) => setGiftCount(e.target.value)} />
+            </label>
+            <label>
+              <input type="checkbox" checked={giftAnnounce} onChange={(e) => setGiftAnnounce(e.target.checked)} />
+              Avisar en el chat
+            </label>
+          </div>
+          <p className="status">
+            Con el equipo completo, el regalo mejora al Pokémon de menor BST (como un premio normal). No gasta los
+            premios por puntos.
+          </p>
+          <button type="submit" className="button" disabled={busy !== null}>
+            Regalar Pokémon
+          </button>
+          {giftError && (
+            <p className="status status--error" role="alert">
+              {giftError}
+            </p>
+          )}
+        </form>
+      </section>
+
+      <section className="section" aria-labelledby="register-title">
+        <h2 id="register-title">Registrar usuario</h2>
+        <form className="admin-form" onSubmit={runRegister}>
+          <label htmlFor="new-login">Usuario de Twitch</label>
+          <input id="new-login" value={newLogin} onChange={(e) => setNewLogin(e.target.value)} />
+          <label>
+            <input type="checkbox" checked={newFollower} onChange={(e) => setNewFollower(e.target.checked)} />
+            Es follower (+100 puntos y regalo de bienvenida)
+          </label>
+          <button type="submit" className="button" disabled={busy !== null}>
+            Registrar usuario
+          </button>
+          {newError && (
+            <p className="status status--error" role="alert">
+              {newError}
+            </p>
+          )}
+        </form>
       </section>
 
       <section className="section" aria-labelledby="log-title">

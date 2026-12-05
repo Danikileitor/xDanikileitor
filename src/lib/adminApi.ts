@@ -9,9 +9,12 @@ export async function callAdmin<T = Record<string, unknown>>(
   path: string,
   secret: string,
   method: 'GET' | 'POST' = 'POST',
+  body?: unknown,
 ): Promise<AdminReply<T>> {
   try {
-    const res = await fetch(path, { method, headers: { Authorization: `Bearer ${secret}` } });
+    const headers: Record<string, string> = { Authorization: `Bearer ${secret}` };
+    if (body !== undefined) headers['content-type'] = 'application/json';
+    const res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
     const data = (await res.json().catch(() => ({}))) as T;
     return { ok: res.ok, status: res.status, data };
   } catch {

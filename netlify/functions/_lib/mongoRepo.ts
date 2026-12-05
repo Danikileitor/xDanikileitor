@@ -49,6 +49,14 @@ export async function createMongoRepo(db: Db): Promise<Repo> {
     async getUserById(twitchId) {
       return strip(await users.findOne({ twitchId })) as UserDoc | null;
     },
+    async listUsers(afterId, limit) {
+      const docs = await users
+        .find(afterId ? { twitchId: { $gt: afterId } } : {}, { projection: { twitchId: 1, login: 1, displayName: 1 } })
+        .sort({ twitchId: 1 })
+        .limit(limit)
+        .toArray();
+      return docs.map((d) => ({ id: d.twitchId as string, login: d.login as string, displayName: d.displayName as string }));
+    },
     async getUserByLogin(login) {
       return strip(await users.findOne({ login: login.toLowerCase() })) as UserDoc | null;
     },

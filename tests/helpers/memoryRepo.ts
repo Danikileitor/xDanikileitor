@@ -57,6 +57,13 @@ export function createMemoryRepo(
       const u = users.get(twitchId);
       return u ? clone(u) : null;
     },
+    async listUsers(afterId, limit) {
+      return [...users.values()]
+        .filter((u) => !afterId || u.twitchId > afterId)
+        .sort((a, b) => (a.twitchId < b.twitchId ? -1 : 1))
+        .slice(0, limit)
+        .map((u) => ({ id: u.twitchId, login: u.login, displayName: u.displayName }));
+    },
     async getUserByLogin(login) {
       for (const u of users.values()) if (u.login === login) return clone(u);
       return null;

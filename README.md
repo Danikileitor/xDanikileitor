@@ -161,3 +161,5 @@ El recuadro de chat del inicio no es el embed de Twitch: es un historial propio 
 ## Panel de administración (`/admin`)
 
 Página oculta (no aparece en el menú, lleva `noindex`). Pide `ADMIN_SECRET`, que se envía como `Authorization: Bearer` a cada función de administración (`/api/admin-status`, `/api/setup-eventsub`, `/api/backfill-followers`); la página no da acceso por sí sola. Muestra cifras, cuentas de Twitch conectadas, suscripciones de EventSub y avisos (clave débil, streamer sin autorizar, catálogo vacío, falta `channel.chat.message`), y permite crear las suscripciones y repartir las recompensas a followers antiguos (repite hasta terminar). La clave se guarda solo en `sessionStorage` (se borra al cerrar la pestaña o al cerrar sesión). Usa una clave larga y aleatoria.
+
+El panel también permite **regalar Pokémon** (a usuarios concretos o a todos, con tier y cantidad; con el equipo completo mejora al de menor BST y nunca gasta los premios por puntos) y **registrar un usuario** a mano (se busca su id real en Twitch; opcionalmente con lo de un follower). Funciones: `/api/admin-gift` y `/api/admin-user`, ambas con `Authorization: Bearer ADMIN_SECRET`.

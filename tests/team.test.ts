@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { awardPokemon, giftPokemon, tierForAward } from '../netlify/functions/_lib/team';
+import { adminGiftPokemon, awardPokemon, giftPokemon, tierForAward } from '../netlify/functions/_lib/team';
 import type { OwnedPokemon, PokemonSpecies, Tier } from '../shared/types';
 
 const seq = (...values: number[]) => {
@@ -181,5 +181,26 @@ describe('giftPokemon', () => {
     expect(r.awarded.tier).toBe('C');
     expect(r.team).toHaveLength(1);
     expect(r.awardCount).toBe(0);
+  });
+});
+
+describe('adminGiftPokemon', () => {
+  const pool = [species(1, 'C', 300), species(2, 'B', 420), species(3, 'A', 520), species(4, 'S', 600)];
+
+  it('adds a Pokémon of the chosen tier to a team with room, without using up the award schedule', () => {
+    const r = adminGiftPokemon({ team: [], awardCount: 3 }, pool, () => 0.5, 'A');
+    expect(r.team).toHaveLength(1);
+    expect(r.awarded?.tier).toBe('A');
+    expect(r.awardCount).toBe(3);
+    expect(r.outcome).toBe('added');
+  });
+
+  it('upgrades the lowest-BST member when the team is full, ignoring the chosen tier, and keeps awardCount', () => {
+    const team = [1, 2, 3, 4, 5, 6].map((id) => ({ ...owned(id, 300 + id), tier: 'C' as const }));
+    const r = adminGiftPokemon({ team, awardCount: 9 }, pool, () => 0.5, 'S');
+    expect(r.team).toHaveLength(6);
+    expect(r.upgradedFrom?.speciesId).toBe(1);
+    expect(r.awarded?.tier).toBe('B');
+    expect(r.awardCount).toBe(9);
   });
 });

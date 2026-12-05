@@ -1273,3 +1273,48 @@ code {
 .admin__log-error {
   color: var(--lose, #ff8a8a);
 }
+
+.admin-form {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 34rem;
+}
+
+.admin-form__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.6rem 1.2rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.admin-form legend {
+  margin-bottom: 0.3rem;
+  padding: 0;
+  font-weight: 700;
+}
+
+.admin-form label {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.admin-form label:has(> input[type='radio']),
+.admin-form label:has(> input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.admin-form input:not([type='radio']):not([type='checkbox']),
+.admin-form textarea,
+.admin-form select {
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--soft);
+  color: var(--ink);
+  font: inherit;
+}

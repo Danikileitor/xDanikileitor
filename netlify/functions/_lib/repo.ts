@@ -13,6 +13,8 @@ export interface Repo {
    * Devuelve false en caso de conflicto (quien llama debe releer y repetir). Al guardar, actualiza `user.version`.
    */
   saveUser(user: UserDoc): Promise<boolean>;
+  /** Usuarios ordenados por id, a partir del siguiente a `afterId` (null = desde el principio). Para recorrerlos por lotes. */
+  listUsers(afterId: string | null, limit: number): Promise<{ id: string; login: string; displayName: string }[]>;
   getPool(): Promise<PokemonSpecies[]>;
   getConfig(): Promise<ConfigDoc>;
   findOpenByChallenger(challengerId: string): Promise<BattleDoc | null>;

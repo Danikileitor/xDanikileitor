@@ -1,4 +1,6 @@
 import type { Db } from 'mongodb';
+import type { Deps } from './handlers';
+import { createMongoRepo } from './mongoRepo';
 import { createMongoTokenStore, getSenderToken } from './tokens';
 import { fetchFollowerCount, refreshAccessToken, sendChatMessage } from './twitchApi';
 
@@ -55,4 +57,9 @@ export function createSay(db: Db): (text: string) => Promise<void> {
       text,
     );
   };
+}
+
+/** Dependencias de los handlers para las funciones de administración (bot que habla, azar real, reloj real). */
+export async function createAdminDeps(db: Db): Promise<Deps> {
+  return { repo: await createMongoRepo(db), say: createSay(db), rng: Math.random, now: Date.now, sevenTvNames: new Set() };
 }

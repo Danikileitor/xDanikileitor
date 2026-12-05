@@ -136,3 +136,16 @@ export function giftPokemon(
   const awarded = own(species, rng() < SHINY_RATE);
   return { team: [...state.team, awarded], awardCount: state.awardCount, awarded };
 }
+
+/**
+ * Regalo del administrador. Con hueco libre añade un Pokémon del tier elegido; con el equipo completo mejora como un
+ * premio normal (el de menor BST). Nunca gasta el calendario de premios por puntos: `awardCount` no cambia.
+ */
+export function adminGiftPokemon(state: TeamState, pool: PokemonSpecies[], rng: () => number, tier: Tier): AwardResult {
+  if (state.team.length < TEAM_SIZE) {
+    const species = pickSpecies(pool, tier, new Set(state.team.map((p) => p.speciesId)), rng);
+    const awarded = own(species, rng() < SHINY_RATE);
+    return { team: [...state.team, awarded], awardCount: state.awardCount, awarded, outcome: 'added' };
+  }
+  return { ...awardPokemon(state, pool, rng), awardCount: state.awardCount };
+}

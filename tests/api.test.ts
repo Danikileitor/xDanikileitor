@@ -9,7 +9,7 @@ import {
   searchPrefix,
   splitBattles,
 } from '../netlify/functions/_lib/queries';
-import { fetchAllFollowers, fetchFollowerCount } from '../netlify/functions/_lib/twitchApi';
+import { fetchAllFollowers, fetchFollowerCount, fetchTwitchUser } from '../netlify/functions/_lib/twitchApi';
 import { defaultConfig } from '../netlify/functions/_lib/config';
 import type { BattleDoc, OwnedPokemon, UserDoc } from '../shared/types';
 
@@ -278,5 +278,29 @@ describe('fetchAllFollowers', () => {
   it('throws when Helix answers with an error', async () => {
     const fetchFn = (async () => ({ ok: false, status: 401, text: async () => 'nope' })) as unknown as typeof fetch;
     await expect(fetchAllFollowers(ctx, fetchFn)).rejects.toThrow(/401/);
+  });
+});
+
+describe('fetchTwitchUser', () => {
+  const creds = { accessToken: 'app', clientId: 'c' };
+
+  it('looks a user up by login and returns the real Twitch id', async () => {
+    let url = '';
+    const fetchFn = (async (u: string) => {
+      url = u;
+      return { ok: true, status: 200, json: async () => ({ data: [{ id: '123', login: 'bea', display_name: 'Bea' }] }) };
+    }) as unknown as typeof fetch;
+    expect(await fetchTwitchUser(creds, 'Bea', fetchFn)).toEqual({ id: '123', login: 'bea', displayName: 'Bea' });
+    expect(url).toBe('https://api.twitch.tv/helix/users?login=bea');
+  });
+
+  it('returns null when the user does not exist', async () => {
+    const fetchFn = (async () => ({ ok: true, status: 200, json: async () => ({ data: [] }) })) as unknown as typeof fetch;
+    expect(await fetchTwitchUser(creds, 'nadie', fetchFn)).toBeNull();
+  });
+
+  it('throws when Helix answers with an error', async () => {
+    const fetchFn = (async () => ({ ok: false, status: 401, text: async () => 'no' })) as unknown as typeof fetch;
+    await expect(fetchTwitchUser(creds, 'bea', fetchFn)).rejects.toThrow(/401/);
   });
 });

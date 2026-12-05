@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { grantFollowerRewards, handleNotification } from '../netlify/functions/_lib/handlers';
+import { giftToUsers, grantFollowerRewards, handleNotification, registerUser } from '../netlify/functions/_lib/handlers';
 import type { OwnedPokemon, PokemonSpecies, PokemonType, UserDoc } from '../shared/types';
 import { createMemoryRepo } from './helpers/memoryRepo';
 
@@ -472,5 +472,98 @@ describe('full team upgrade', () => {
     await t.send('channel.chat.message', chat('ana', 'hola'));
     expect(t.users.get('id-ana')!.team.filter((p) => p.shiny)).toHaveLength(1);
     expect(t.said.some((s) => s.includes('shiny'))).toBe(true);
+  });
+});
+
+describe('giftToUsers (admin gift)', () => {
+  const pool = [species(1, 'mon-c', 'C', 300), species(2, 'mon-b', 'B', 420), species(3, 'mon-a', 'A', 520)];
+  const target = (login: string) => ({ id: `id-${login}`, login, displayName: login });
+
+  it('gives each target the chosen number of Pokémon of the chosen tier, leaving points and awards alone', async () => {
+    const t = setup({ pool, users: [userDoc('ana', [], 120)] });
+    const r = await giftToUsers(t.deps, [target('ana'), target('bea')], { count: 2, tier: 'B', announce: false });
+    expect(r).toEqual({ processed: 2, gifted: 4, finished: true });
+    for (const id of ['id-ana', 'id-bea']) {
+      const u = t.users.get(id)!;
+      expect(u.team).toHaveLength(2);
+      expect(u.team.every((p) => p.tier === 'B')).toBe(true);
+      expect(u.awardCount).toBe(0);
+    }
+    expect(t.users.get('id-ana')!.points).toBe(120);
+  });
+
+  it('upgrades the lowest-BST member when the team is already full', async () => {
+    const six = [1, 2, 3, 4, 5, 6].map((i) => ({ ...mon(`m${i}`, 'normal', 300 + i), speciesId: 10 + i, tier: 'C' as const }));
+    const t = setup({ pool, users: [{ ...userDoc('ana', six), awardCount: 4 }] });
+    await giftToUsers(t.deps, [target('ana')], { count: 1, tier: 'C', announce: false });
+    const ana = t.users.get('id-ana')!;
+    expect(ana.team).toHaveLength(6);
+    expect(ana.team.filter((p) => p.tier === 'B')).toHaveLength(1);
+    expect(ana.awardCount).toBe(4);
+  });
+
+  it('announces each user when there are up to three targets', async () => {
+    const t = setup({ pool });
+    await giftToUsers(t.deps, [target('ana'), target('bea')], { count: 1, tier: 'C', announce: true });
+    expect(t.said).toHaveLength(2);
+    expect(t.said[0]).toContain('@ana');
+    expect(t.said[0]).toContain('regalo');
+  });
+
+  it('sends one summary line when there are more than three targets', async () => {
+    const t = setup({ pool });
+    await giftToUsers(t.deps, ['a', 'b', 'c', 'd'].map(target), { count: 1, tier: 'C', announce: true });
+    expect(t.said).toHaveLength(1);
+    expect(t.said[0]).toContain('4');
+  });
+
+  it('stays silent when announce is off', async () => {
+    const t = setup({ pool });
+    await giftToUsers(t.deps, [target('ana')], { count: 1, tier: 'C', announce: false });
+    expect(t.said).toHaveLength(0);
+  });
+
+  it('stops at the deadline and reports how far it got', async () => {
+    const t = setup({ pool });
+    const r = await giftToUsers(t.deps, [target('ana'), target('bea')], { count: 1, tier: 'C', announce: false }, t.deps.now() - 1);
+    expect(r).toEqual({ processed: 0, gifted: 0, finished: false });
+  });
+
+  it('refuses to gift when the catalogue is empty', async () => {
+    const t = setup({ pool: [] });
+    await expect(giftToUsers(t.deps, [target('ana')], { count: 1, tier: 'C', announce: false })).rejects.toThrow(/catálogo/);
+  });
+});
+
+describe('registerUser (admin)', () => {
+  const profile = { id: 'id-zoe', login: 'zoe', displayName: 'Zoe' };
+
+  it('creates an empty user with the real Twitch id', async () => {
+    const t = setup();
+    const r = await registerUser(t.deps, profile, { follower: false });
+    expect(r).toEqual({ created: true, rewarded: false });
+    const zoe = t.users.get('id-zoe')!;
+    expect(zoe).toMatchObject({ login: 'zoe', displayName: 'Zoe', points: 0, followed: false });
+    expect(zoe.team).toHaveLength(0);
+  });
+
+  it('treats a registered follower like any follower: +100 points and the welcome gift, silently', async () => {
+    const t = setup();
+    const r = await registerUser(t.deps, profile, { follower: true });
+    expect(r).toEqual({ created: true, rewarded: true });
+    const zoe = t.users.get('id-zoe')!;
+    expect(zoe).toMatchObject({ points: 100, followed: true });
+    expect(zoe.team).toHaveLength(1);
+    expect(t.said).toHaveLength(0);
+  });
+
+  it('never overwrites an existing user, and does not pay a follower twice', async () => {
+    const t = setup({ users: [{ ...userDoc('zoe', [mon('pika', 'electric')], 250), twitchId: 'id-zoe' }] });
+    const first = await registerUser(t.deps, profile, { follower: true });
+    expect(first).toEqual({ created: false, rewarded: true });
+    expect(t.users.get('id-zoe')!.points).toBe(350);
+    const second = await registerUser(t.deps, profile, { follower: true });
+    expect(second).toEqual({ created: false, rewarded: false });
+    expect(t.users.get('id-zoe')!.points).toBe(350);
   });
 });

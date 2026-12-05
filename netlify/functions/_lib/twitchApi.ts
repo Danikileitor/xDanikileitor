@@ -156,6 +156,20 @@ export async function fetchAppToken(
   return (await res.json()).access_token as string;
 }
 
+/** Busca un usuario de Twitch por su login. Devuelve su id real (el que usan los eventos) o null si no existe. */
+export async function fetchTwitchUser(
+  ctx: { accessToken: string; clientId: string },
+  login: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<{ id: string; login: string; displayName: string } | null> {
+  const res = await fetchFn(`${HELIX}/users?login=${encodeURIComponent(login.toLowerCase())}`, {
+    headers: { Authorization: `Bearer ${ctx.accessToken}`, 'Client-Id': ctx.clientId },
+  });
+  if (!res.ok) return failure(res, 'Búsqueda de usuario');
+  const user = ((await res.json()) as { data?: { id: string; login: string; display_name: string }[] }).data?.[0];
+  return user ? { id: user.id, login: user.login, displayName: user.display_name } : null;
+}
+
 export interface Follower {
   id: string;
   login: string;

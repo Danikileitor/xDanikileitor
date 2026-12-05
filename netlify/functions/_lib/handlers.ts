@@ -1,12 +1,12 @@
 import { CHALLENGE_TTL_MS, ECONOMY, MAX_EMOTES_PER_MESSAGE } from '../../../shared/constants';
-import type { ActivityDoc, UserDoc } from '../../../shared/types';
+import type { ActivityDoc, Tier, UserDoc } from '../../../shared/types';
 import { resolveBattle } from './battle';
 import { acceptChallenge, createChallenge, pairRewardAllowed } from './challenges';
 import { parseCommand, type ParsedCommand } from './commands';
 import { countEmotes } from './emotes';
 import { bitsPoints, pokemonOwed, scoreChatMessage } from './points';
 import type { Repo } from './repo';
-import { awardPokemon, giftPokemon } from './team';
+import { adminGiftPokemon, awardPokemon, giftPokemon, type AwardResult } from './team';
 
 export interface Deps {
   repo: Repo;
@@ -77,6 +77,19 @@ async function updateUser(
   throw new Error(`No se pudo guardar al usuario ${id}: demasiados conflictos de escritura`);
 }
 
+/** Anuncio del bot para un premio. `gift` cambia el texto cuando el Pokémon nuevo es un regalo. */
+function awardMessage(displayName: string, result: AwardResult, gift: boolean): string {
+  const { awarded, upgradedFrom } = result;
+  const who = `@${displayName}`;
+  if (!awarded) return `🏅 ${who} ya tiene el equipo al máximo: nada que mejorar`;
+  const shiny = awarded.shiny ? ' ✨shiny' : '';
+  if (result.outcome === 'shiny') return `✨ ${who} ha hecho shiny a ${awarded.name} (tier ${awarded.tier})`;
+  if (upgradedFrom) return `⬆️ ${who} ha mejorado a ${upgradedFrom.name} en ${awarded.name}${shiny} (tier ${awarded.tier})`;
+  return gift
+    ? `🎁 ${who} recibe a ${awarded.name}${shiny} de regalo (tier ${awarded.tier})`
+    : `🎉 ${who} ha conseguido a ${awarded.name}${shiny} (tier ${awarded.tier})`;
+}
+
 /** Suma puntos y entrega los Pokémon que le correspondan. No guarda: devuelve los anuncios del bot. */
 async function grantPoints(deps: Deps, user: UserDoc, amount: number): Promise<string[]> {
   if (amount <= 0) return [];
@@ -92,20 +105,7 @@ async function grantPoints(deps: Deps, user: UserDoc, amount: number): Promise<s
     const result = awardPokemon({ team: user.team, awardCount: user.awardCount }, pool, deps.rng);
     user.team = result.team;
     user.awardCount = result.awardCount;
-    if (!result.awarded) {
-      messages.push(`🏅 @${user.displayName} ya tiene el equipo al máximo: nada que mejorar`);
-      continue;
-    }
-    const shiny = result.awarded.shiny ? ' ✨shiny' : '';
-    const who = `@${user.displayName}`;
-    const { awarded, upgradedFrom } = result;
-    if (result.outcome === 'shiny') {
-      messages.push(`✨ ${who} ha hecho shiny a ${awarded.name} (tier ${awarded.tier})`);
-    } else if (upgradedFrom) {
-      messages.push(`⬆️ ${who} ha mejorado a ${upgradedFrom.name} en ${awarded.name}${shiny} (tier ${awarded.tier})`);
-    } else {
-      messages.push(`🎉 ${who} ha conseguido a ${awarded.name}${shiny} (tier ${awarded.tier})`);
-    }
+    messages.push(awardMessage(user.displayName, result, false));
   }
   return messages;
 }
@@ -359,4 +359,81 @@ export async function handleNotification(deps: Deps, type: string, event: any, m
     await deps.repo.releaseEvent(messageId).catch((releaseErr) => console.error('releaseEvent failed', releaseErr));
     throw err;
   }
+}
+
+
+export interface GiftOptions {
+  count: number;
+  tier: Tier;
+  announce: boolean;
+}
+
+export interface GiftResult {
+  processed: number;
+  gifted: number;
+  finished: boolean;
+}
+
+const MAX_INDIVIDUAL_ANNOUNCEMENTS = 3;
+
+/**
+ * Regalo del administrador: `count` Pokémon del tier elegido a cada usuario (o mejora si su equipo está completo).
+ * No toca puntos ni premios pendientes. Con `deadline` (ms) se detiene a tiempo y dice hasta dónde llegó.
+ */
+export async function giftToUsers(
+  deps: Deps,
+  targets: { id: string; login: string; displayName: string }[],
+  options: GiftOptions,
+  deadline = Infinity,
+): Promise<GiftResult> {
+  const pool = await deps.repo.getPool();
+  if (pool.length === 0) throw new Error('El catálogo de Pokémon está vacío: ejecuta el seed.');
+
+  let processed = 0;
+  let gifted = 0;
+  const lines: string[] = [];
+  for (const target of targets) {
+    if (deps.now() >= deadline) break;
+    const { messages } = await updateUser(deps, target.id, target.login, target.displayName, (u) => {
+      const out: string[] = [];
+      for (let i = 0; i < options.count; i++) {
+        const result = adminGiftPokemon({ team: u.team, awardCount: u.awardCount }, pool, deps.rng, options.tier);
+        u.team = result.team;
+        if (result.awarded) gifted += 1;
+        out.push(awardMessage(u.displayName, result, true));
+      }
+      return out;
+    });
+    lines.push(...messages);
+    processed += 1;
+  }
+
+  if (options.announce && processed > 0) {
+    if (processed <= MAX_INDIVIDUAL_ANNOUNCEMENTS) await announceAll(deps, lines);
+    else await announce(deps, `🎁 ${processed} usuarios han recibido un Pokémon de regalo del streamer`);
+  }
+  return { processed, gifted, finished: processed === targets.length };
+}
+
+/**
+ * Alta manual de un usuario con su id real de Twitch. Nunca pisa a uno existente. Con `follower` se le da lo de
+ * cualquier follower (+100 puntos y regalo de bienvenida) una sola vez y sin hablar en el chat.
+ */
+export async function registerUser(
+  deps: Deps,
+  profile: { id: string; login: string; displayName: string },
+  options: { follower: boolean },
+): Promise<{ created: boolean; rewarded: boolean }> {
+  const created = (await deps.repo.getUserById(profile.id)) === null;
+  let rewarded = false;
+  await updateUser(deps, profile.id, profile.login, profile.displayName, async (u) => {
+    if (options.follower) {
+      const wasFollowed = u.followed;
+      const had = u.team.length;
+      await rewardFollower(deps, u);
+      rewarded = !wasFollowed || u.team.length > had;
+    }
+    return [];
+  });
+  return { created, rewarded };
 }
