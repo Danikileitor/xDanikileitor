@@ -1661,3 +1661,62 @@ body.overlay-body {
     animation: none;
   }
 }
+
+/* Últimos premios en el inicio */
+.prizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.3rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prizes__item {
+  border: 1px solid color-mix(in srgb, var(--tc, var(--line)) 60%, var(--line));
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--tc, var(--line)) 10%, transparent);
+}
+
+.prizes__item[data-tier='C'] { --tc: var(--tier-c); }
+.prizes__item[data-tier='B'] { --tc: var(--tier-b); }
+.prizes__item[data-tier='A'] { --tc: var(--tier-a); }
+.prizes__item[data-tier='S'] { --tc: var(--tier-s); }
+.prizes__item[data-tier='Z'] { --tc: var(--tier-z); }
+
+.prizes__link {
+  display: grid;
+  grid-template-columns: 2.75rem auto;
+  grid-template-rows: auto auto;
+  column-gap: 0.4rem;
+  align-items: center;
+  padding: 0.2rem 0.5rem 0.2rem 0.2rem;
+  color: inherit;
+  text-decoration: none;
+  font-size: 0.75rem;
+}
+
+.prizes__link img {
+  grid-row: 1 / 3;
+  width: 2.75rem;
+  height: 2.75rem;
+  object-fit: contain;
+}
+
+.prizes__link:hover .prizes__who {
+  text-decoration: underline;
+}
+
+.prizes__who {
+  font-weight: 700;
+  max-width: 7rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prizes__empty {
+  margin: 0.3rem 0 0;
+  color: var(--muted, inherit);
+  font-size: 0.85rem;
+}

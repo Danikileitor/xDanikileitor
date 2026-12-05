@@ -1,18 +1,23 @@
-import { useCallback, type MouseEvent } from 'react';
-import { Link } from 'react-router-dom';
-import { ChatFeed } from '../components/ChatFeed';
-import { GoalBar } from '../components/GoalBar';
-import { SocialLinks } from '../components/SocialLinks';
-import { getMeta } from '../lib/api';
-import { TWITCH_CHANNEL, useStreamSlot } from '../lib/stream';
-import { usePolling } from '../lib/usePolling';
+import { useCallback, type MouseEvent } from "react";
+import { Link } from "react-router-dom";
+import { ChatFeed } from "../components/ChatFeed";
+import { RecentPrizes } from "../components/RecentPrizes";
+import { GoalBar } from "../components/GoalBar";
+import { SocialLinks } from "../components/SocialLinks";
+import { getMeta } from "../lib/api";
+import { TWITCH_CHANNEL, useStreamSlot } from "../lib/stream";
+import { usePolling } from "../lib/usePolling";
 
 const CHAT_POPUP_URL = `https://www.twitch.tv/popout/${TWITCH_CHANNEL}/chat?popout=`;
 
 /** Abre el chat en una ventana emergente. Si el navegador la bloquea, el enlace funciona como siempre. */
 function openChatPopup(event: MouseEvent<HTMLAnchorElement>) {
   const left = Math.max(0, window.screenX + window.outerWidth - 420);
-  const popup = window.open(CHAT_POPUP_URL, 'twitch-chat', `popup=yes,width=400,height=700,left=${left},top=80`);
+  const popup = window.open(
+    CHAT_POPUP_URL,
+    "twitch-chat",
+    `popup=yes,width=400,height=700,left=${left},top=80`,
+  );
   if (popup) event.preventDefault();
 }
 
@@ -29,13 +34,17 @@ export function Home() {
           xDanikileitor
         </h1>
         <p className="hero__lead">
-          Randomlocke de Pokémon en directo. Suma puntos en el chat, consigue un Pokémon cada 500 y reta a otros con{' '}
-          <code>!combate @usuario</code>.
+          Randomlocke de Pokémon en directo. Suma puntos en el chat, consigue un
+          Pokémon cada 500 y reta a otros con <code>!combate @usuario</code>.
         </p>
         <div className="hero__actions">
           <Link className="button button--primary" to="/rankings">
             Ver ranking global
           </Link>
+        </div>
+        <div className="hero__prizes">
+          <p className="hero__follow-label">Últimos premios</p>
+          <RecentPrizes />
         </div>
         <div className="hero__follow">
           <p className="hero__follow-label">Sígueme en redes</p>
@@ -46,9 +55,15 @@ export function Home() {
       <section className="panel board__goal" aria-labelledby="meta-title">
         <h2 id="meta-title">Meta de followers</h2>
         {meta ? (
-          <GoalBar current={meta.current} goal={meta.goal} milestones={meta.milestones} />
+          <GoalBar
+            current={meta.current}
+            goal={meta.goal}
+            milestones={meta.milestones}
+          />
         ) : error ? (
-          <p className="status status--error">No se pudo cargar la meta. Se reintenta sola cada minuto.</p>
+          <p className="status status--error">
+            No se pudo cargar la meta. Se reintenta sola cada minuto.
+          </p>
         ) : (
           <p className="status">Cargando la meta…</p>
         )}
