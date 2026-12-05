@@ -250,6 +250,7 @@ code {
 }
 
 .button {
+  position: relative;
   display: inline-block;
   padding: 0.75rem 1.25rem;
   border: 2px solid var(--ink);
@@ -258,10 +259,90 @@ code {
   font-weight: 700;
   text-decoration: none;
   background: transparent;
+  cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    opacity 0.25s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
-.button:hover {
+.button:hover:not(:disabled) {
   background: var(--soft);
+}
+
+/* Pulsar: el botón se hunde un poco */
+.button:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+/* Desactivado: se apaga con suavidad y vuelve a encenderse al reactivarse */
+.button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* En marcha: el botón que está ejecutando late y muestra una ruedecita */
+.button[aria-busy='true'] {
+  opacity: 1;
+  cursor: progress;
+  padding-right: 2.6rem;
+  animation: button-pulse 1.2s ease-in-out infinite;
+}
+
+.button[aria-busy='true']::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0.9rem;
+  width: 1rem;
+  height: 1rem;
+  margin-top: -0.5rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: button-spin 0.7s linear infinite;
+}
+
+.button--small[aria-busy='true'] {
+  padding-right: 2.2rem;
+}
+
+.button--small[aria-busy='true']::after {
+  right: 0.65rem;
+  width: 0.85rem;
+  height: 0.85rem;
+  margin-top: -0.425rem;
+}
+
+@keyframes button-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--dice) 35%, transparent);
+  }
+}
+
+@keyframes button-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .button[aria-busy='true'],
+  .button[aria-busy='true']::after {
+    animation: none;
+    transition: none;
+  }
+
+  .button:active:not(:disabled) {
+    transform: none;
+  }
 }
 
 .button--primary {

@@ -347,6 +347,18 @@ describe('/admin: no double runs', () => {
     }
   });
 
+  it('marks only the running button as busy, and clears it afterwards', async () => {
+    const slow = await openWithSlow('/api/setup-eventsub');
+    const setup = screen.getByRole('button', { name: 'Crear suscripciones EventSub' });
+    const backfill = screen.getByRole('button', { name: 'Dar recompensas a followers antiguos' });
+    expect(setup.getAttribute('aria-busy')).not.toBe('true');
+    fireEvent.click(setup);
+    expect(setup.getAttribute('aria-busy')).toBe('true');
+    expect(backfill.getAttribute('aria-busy')).not.toBe('true');
+    slow.resolve({ ok: true, status: 200, data: { results: {} } });
+    await waitFor(() => expect(setup.getAttribute('aria-busy')).not.toBe('true'));
+  });
+
   it('locks the gift form while it is sending', async () => {
     const slow = await openWithSlow('/api/admin-gift');
     fireEvent.change(screen.getByLabelText('Usuarios (separados por comas o espacios)'), { target: { value: 'ana' } });
