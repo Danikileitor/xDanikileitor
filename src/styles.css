@@ -1557,3 +1557,107 @@ code {
   color: var(--ink);
   font: inherit;
 }
+
+/* Overlay de OBS (/overlay): transparente, una alerta a la vez abajo a la izquierda. */
+body.overlay-body {
+  background: transparent;
+}
+
+.overlay {
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-end;
+  padding: 2rem;
+}
+
+.alert {
+  --tc: var(--accent, #9146ff);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 18rem;
+  max-width: 28rem;
+  padding: 0.9rem 1.4rem 0.9rem 1rem;
+  border-radius: 1rem;
+  border: 2px solid var(--tc);
+  background: color-mix(in srgb, #0d0c14 88%, var(--tc));
+  color: #fff;
+  box-shadow: 0 0 2rem color-mix(in srgb, var(--tc) 55%, transparent);
+  animation: alert-in 0.5s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+
+.alert--follow {
+  --tc: #ff5d8f;
+}
+
+.alert--award[data-tier] {
+  --tc: var(--tier-c);
+}
+.alert--award[data-tier='B'] {
+  --tc: var(--tier-b);
+}
+.alert--award[data-tier='A'] {
+  --tc: var(--tier-a);
+}
+.alert--award[data-tier='S'] {
+  --tc: var(--tier-s);
+}
+.alert--award[data-tier='Z'] {
+  --tc: var(--tier-z);
+}
+
+.alert p {
+  margin: 0;
+}
+
+.alert__icon {
+  font-size: 2.4rem;
+  line-height: 1;
+  color: var(--tc);
+}
+
+.alert__sprite {
+  width: 5rem;
+  height: 5rem;
+  object-fit: contain;
+  image-rendering: pixelated;
+  flex: none;
+}
+
+.alert__kicker {
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+.alert__title {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  text-transform: capitalize;
+}
+
+.alert__detail {
+  margin-top: 0.2rem;
+  font-size: 0.85rem;
+}
+
+.alert__shiny {
+  color: var(--shiny);
+  font-weight: 800;
+}
+
+@keyframes alert-in {
+  from {
+    opacity: 0;
+    transform: translateX(-3rem) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alert {
+    animation: none;
+  }
+}

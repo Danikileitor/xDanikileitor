@@ -3,6 +3,7 @@ import { Layout } from './components/Layout';
 import { Admin } from './pages/Admin';
 import { Battles } from './pages/Battles';
 import { Home } from './pages/Home';
+import { Overlay } from './pages/Overlay';
 import { Profile } from './pages/Profile';
 import { Rankings } from './pages/Rankings';
 import { Search } from './pages/Search';
@@ -10,6 +11,7 @@ import { Search } from './pages/Search';
 export function App() {
   return (
     <Routes>
+      <Route path="overlay" element={<Overlay />} />
       <Route element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="combates" element={<Battles />} />
