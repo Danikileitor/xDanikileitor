@@ -1720,3 +1720,73 @@ body.overlay-body {
   color: var(--muted, inherit);
   font-size: 0.85rem;
 }
+
+/* Meta: siguiente hito que late y celebración con confeti */
+.route__stop[data-next='true'] .route__dot {
+  border-color: var(--dice);
+  animation: route-next 1.8s ease-in-out infinite;
+}
+
+@keyframes route-next {
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--dice) 35%, transparent);
+  }
+}
+
+.goal__party {
+  position: relative;
+  margin: 0.5rem 0;
+  padding: 0.6rem 0.9rem;
+  border: 2px solid var(--shiny);
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--shiny) 14%, transparent);
+  animation: party-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+@keyframes party-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+.confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.confetti__piece {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0.5rem;
+  height: 0.9rem;
+  border-radius: 2px;
+  opacity: 0;
+  transform: translate(-50%, -50%) rotate(var(--rot));
+  animation: confetti-burst 1.8s cubic-bezier(0.2, 0.7, 0.3, 1) var(--delay) 2 both;
+}
+
+@keyframes confetti-burst {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(var(--rot));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--x) * 6px), calc(-50% + 7rem)) rotate(calc(var(--rot) + 540deg));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route__stop[data-next='true'] .route__dot,
+  .goal__party,
+  .confetti__piece {
+    animation: none;
+  }
+  .confetti {
+    display: none;
+  }
+}
