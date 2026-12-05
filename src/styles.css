@@ -1204,3 +1204,72 @@ code {
 .viewer__main .section {
   margin-top: 1rem;
 }
+
+/* Administración */
+.admin-login {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 24rem;
+}
+
+.admin-login input {
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--soft);
+  color: var(--ink);
+  font: inherit;
+}
+
+.admin__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.admin__head-actions,
+.admin__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.admin__warnings {
+  margin: 1rem 0;
+  padding: 0.7rem 1rem 0.7rem 1.8rem;
+  border: 1px solid var(--shiny);
+  border-radius: 10px;
+  background: var(--shiny-bg);
+}
+
+.admin__list {
+  margin: 0 0 0.75rem;
+  padding-left: 1.2rem;
+}
+
+.admin__log {
+  max-height: 18rem;
+  margin: 0;
+  padding: 0.6rem 0.9rem;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft);
+  font-size: 0.85rem;
+}
+
+.admin__log li {
+  padding: 0.15rem 0;
+}
+
+.admin__log time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin__log-error {
+  color: var(--lose, #ff8a8a);
+}

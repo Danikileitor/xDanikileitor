@@ -4,7 +4,7 @@ import { createMongoRepo } from './_lib/mongoRepo';
 import { isAdmin } from './_lib/oauthState';
 import { oauthConfig, tokenStore } from './_lib/runtime';
 import { getSenderToken } from './_lib/tokens';
-import { buildSubscriptionRequest, neededSubscriptions, refreshAccessToken } from './_lib/twitchApi';
+import { buildSubscriptionRequest, fetchAppToken, neededSubscriptions, refreshAccessToken } from './_lib/twitchApi';
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data, null, 2), { status, headers: { 'content-type': 'application/json' } });
@@ -33,13 +33,7 @@ export default async (req: Request): Promise<Response> => {
     });
 
     // Los webhooks de EventSub se gestionan con un token de aplicación.
-    const appRes = await fetch('https://id.twitch.tv/oauth2/token', {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, grant_type: 'client_credentials' }).toString(),
-    });
-    if (!appRes.ok) return json({ error: 'app token failed', status: appRes.status }, 502);
-    const appToken = (await appRes.json()).access_token as string;
+    const appToken = await fetchAppToken({ clientId, clientSecret });
     const headers = { Authorization: `Bearer ${appToken}`, 'Client-Id': clientId, 'content-type': 'application/json' };
 
     const existingRes = await fetch('https://api.twitch.tv/helix/eventsub/subscriptions?first=100', { headers });

@@ -138,6 +138,24 @@ export async function fetchFollowerCount(
   return body.total ?? 0;
 }
 
+/** Token de aplicación (client credentials), el que se usa para gestionar las suscripciones de EventSub. */
+export async function fetchAppToken(
+  creds: { clientId: string; clientSecret: string },
+  fetchFn: typeof fetch = fetch,
+): Promise<string> {
+  const res = await fetchFn('https://id.twitch.tv/oauth2/token', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: creds.clientId,
+      client_secret: creds.clientSecret,
+      grant_type: 'client_credentials',
+    }).toString(),
+  });
+  if (!res.ok) throw new Error(`Token de aplicación: Twitch respondió ${res.status}`);
+  return (await res.json()).access_token as string;
+}
+
 export interface Follower {
   id: string;
   login: string;

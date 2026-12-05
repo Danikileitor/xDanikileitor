@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
+import { Admin } from './pages/Admin';
 import { Battles } from './pages/Battles';
 import { Home } from './pages/Home';
 import { Profile } from './pages/Profile';
@@ -14,6 +15,7 @@ export function App() {
         <Route path="combates" element={<Battles />} />
         <Route path="rankings" element={<Rankings />} />
         <Route path="buscar" element={<Search />} />
+        <Route path="admin" element={<Admin />} />
         <Route path="usuario/:login" element={<Profile />} />
         <Route
           path="*"

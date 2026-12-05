@@ -157,3 +157,7 @@ npm run build       # comprueba tipos y genera dist/
 ## Chat en directo de la web
 
 El recuadro de chat del inicio no es el embed de Twitch: es un historial propio (`/api/actividad`) que se rellena con cada mensaje y cada follow que llega por EventSub. Cada línea muestra el badge de follower (corazón), el nombre, los puntos totales, el mensaje y los puntos que dio. Las líneas se guardan en la colección `activity` y caducan a los 2 días. Para escribir hay que hacerlo en Twitch (botón «Escribir en Twitch»). El badge sale para quien ya consta como follower: los antiguos lo tendrán tras lanzar `backfill-followers`.
+
+## Panel de administración (`/admin`)
+
+Página oculta (no aparece en el menú, lleva `noindex`). Pide `ADMIN_SECRET`, que se envía como `Authorization: Bearer` a cada función de administración (`/api/admin-status`, `/api/setup-eventsub`, `/api/backfill-followers`); la página no da acceso por sí sola. Muestra cifras, cuentas de Twitch conectadas, suscripciones de EventSub y avisos (clave débil, streamer sin autorizar, catálogo vacío, falta `channel.chat.message`), y permite crear las suscripciones y repartir las recompensas a followers antiguos (repite hasta terminar). La clave se guarda solo en `sessionStorage` (se borra al cerrar la pestaña o al cerrar sesión). Usa una clave larga y aleatoria.
