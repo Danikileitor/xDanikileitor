@@ -125,6 +125,7 @@ export function Admin() {
   const [pointsReason, setPointsReason] = useState("");
   const [pointsError, setPointsError] = useState<string | null>(null);
 
+  const [streamerPlays, setStreamerPlays] = useState<boolean | null>(null);
   const [bots, setBots] = useState<string[] | null>(null);
   const [botLogin, setBotLogin] = useState("");
   const [botError, setBotError] = useState<string | null>(null);
@@ -181,6 +182,15 @@ export function Admin() {
     if (reply.ok) setBots(reply.data.bots ?? []);
   }, []);
 
+  const loadSettings = useCallback(async (secret: string) => {
+    const reply = await callAdmin<{ streamerPlays?: boolean }>(
+      "/api/admin-settings",
+      secret,
+      "GET",
+    );
+    if (reply.ok) setStreamerPlays(reply.data.streamerPlays === true);
+  }, []);
+
   const loadAudit = useCallback(async (secret: string) => {
     const reply = await callAdmin<{ items?: AuditLine[] }>(
       "/api/admin-audit",
@@ -199,8 +209,9 @@ export function Admin() {
   useEffect(() => {
     if (!key) return;
     void loadBots(key);
+    void loadSettings(key);
     void loadAudit(key);
-  }, [key, loadBots, loadAudit]);
+  }, [key, loadBots, loadSettings, loadAudit]);
 
   useEffect(() => {
     if (!key) return;
@@ -417,6 +428,26 @@ export function Admin() {
       await loadStatus(key);
     });
   }
+
+  const runStreamerPlays = (value: boolean) =>
+    exclusive("settings", async () => {
+      const reply = await callAdmin<{ streamerPlays?: boolean }>(
+        "/api/admin-settings",
+        key,
+        "POST",
+        { streamerPlays: value },
+      );
+      if (!reply.ok) {
+        write(`Ajuste falló: ${errorText(reply.data)}`, true);
+        return;
+      }
+      setStreamerPlays(reply.data.streamerPlays === true);
+      write(
+        value
+          ? "El streamer participa: puntúa y puede combatir."
+          : "El streamer deja de participar.",
+      );
+    });
 
   async function runBot(action: "add" | "remove", raw: string) {
     setBotError(null);
@@ -762,6 +793,24 @@ export function Admin() {
             </p>
           )}
         </form>
+      </section>
+
+      <section className="section" aria-labelledby="settings-title">
+        <h2 id="settings-title">Participación del streamer</h2>
+        <label>
+          <input
+            type="checkbox"
+            checked={streamerPlays === true}
+            disabled={streamerPlays === null || busy !== null}
+            aria-busy={busy === "settings"}
+            onChange={(e) => void runStreamerPlays(e.target.checked)}
+          />
+          El streamer participa (puntos, Pokémon y combates)
+        </label>
+        <p className="status">
+          Desactivado, el streamer no puntúa ni puede combatir. Si su cuenta
+          está en la lista de bots ignorados, seguirá sin puntuar.
+        </p>
       </section>
 
       <section className="section" aria-labelledby="bots-title">

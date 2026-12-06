@@ -103,6 +103,40 @@ describe('handleNotification: chat points', () => {
     expect(t.users.get(BROADCASTER_ID)).toBeUndefined();
   });
 
+  describe('when the streamer is allowed to play', () => {
+    const streamer = (text: string) => ({ ...chat('streamer', text), chatter_user_id: BROADCASTER_ID });
+
+    it('scores the broadcaster like any viewer', async () => {
+      const t = setup({ config: { streamerPlays: true } });
+      await t.send('channel.chat.message', streamer('hola'));
+      expect(t.users.get(BROADCASTER_ID)?.points).toBe(1);
+    });
+
+    it('lets the broadcaster challenge and win a battle', async () => {
+      const t = setup({
+        config: { streamerPlays: true },
+        users: [{ ...userDoc('streamer', [mon('s1', 'fire')]), twitchId: BROADCASTER_ID }, userDoc('bob', [mon('b1', 'grass')])],
+      });
+      await t.send('channel.chat.message', streamer('!combate @bob'));
+      t.advance(10_000);
+      await t.send('channel.chat.message', chat('bob', '!acepto @streamer'));
+      expect(t.battles[0].status).toBe('finished');
+      expect(t.battles[0].winnerId).toBe(BROADCASTER_ID);
+    });
+
+    it('still ignores the broadcaster if the account is also in the bot list', async () => {
+      const t = setup({ config: { streamerPlays: true, botLogins: ['nightbot', 'streamer'] } });
+      await t.send('channel.chat.message', streamer('hola'));
+      expect(t.users.get(BROADCASTER_ID)).toBeUndefined();
+    });
+
+    it('still ignores the broadcaster by default', async () => {
+      const t = setup({ config: { streamerPlays: false } });
+      await t.send('channel.chat.message', streamer('hola'));
+      expect(t.users.get(BROADCASTER_ID)).toBeUndefined();
+    });
+  });
+
   it('awards and announces a pokemon when crossing 500 points', async () => {
     const t = setup({ users: [userDoc('ana', [], 499)] });
     await t.send('channel.chat.message', chat('ana', 'hola'));

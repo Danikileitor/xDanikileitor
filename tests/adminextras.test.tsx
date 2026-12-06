@@ -43,6 +43,7 @@ const status = {
   warnings: [],
 };
 
+let streamerPlays = false;
 let bots = ["nightbot", "streamlabs"];
 let audit = [
   {
@@ -61,6 +62,7 @@ beforeEach(() => {
   callAdmin.mockReset();
   sessionStorage.clear();
   bots = ["nightbot", "streamlabs"];
+  streamerPlays = false;
   callAdmin.mockImplementation(
     async (path: string, secret: string, _m: string, body?: any) => {
       if (secret !== "buena")
@@ -73,7 +75,11 @@ beforeEach(() => {
           bots = bots.filter((b) => b !== body.login);
         return { ok: true, status: 200, data: { bots } };
       }
-      if (path === "/api/admin-audit")
+      if (path === "/api/admin-settings") {
+      if (body && typeof body.streamerPlays === "boolean") streamerPlays = body.streamerPlays;
+      return { ok: true, status: 200, data: { streamerPlays } };
+    }
+    if (path === "/api/admin-audit")
         return { ok: true, status: 200, data: { items: audit } };
       if (path === "/api/admin-points")
         return {
@@ -265,5 +271,33 @@ describe("/admin: action history", () => {
     audit = [];
     await openAdmin();
     expect(await screen.findByText(/Todavía no hay acciones/)).toBeTruthy();
+  });
+});
+
+
+describe('/admin: streamer participation', () => {
+  it('shows whether the streamer plays, off by default', async () => {
+    await openAdmin();
+    const toggle = await screen.findByRole('checkbox', { name: /El streamer participa/ });
+    await waitFor(() => expect((toggle as HTMLInputElement).disabled).toBe(false));
+    expect((toggle as HTMLInputElement).checked).toBe(false);
+  });
+
+  it('turns it on and sends the new value', async () => {
+    await openAdmin();
+    const toggle = await screen.findByRole('checkbox', { name: /El streamer participa/ });
+    await waitFor(() => expect((toggle as HTMLInputElement).disabled).toBe(false));
+    fireEvent.click(toggle);
+    await waitFor(() => expect(callAdmin).toHaveBeenCalledWith('/api/admin-settings', 'buena', 'POST', { streamerPlays: true }));
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: /El streamer participa/ }) as HTMLInputElement).checked).toBe(true));
+    expect(await within(await screen.findByRole('log')).findByText(/streamer participa/i)).toBeTruthy();
+  });
+
+  it('shows it already on when the saved setting says so', async () => {
+    streamerPlays = true;
+    await openAdmin();
+    await waitFor(() =>
+      expect((screen.getByRole('checkbox', { name: /El streamer participa/ }) as HTMLInputElement).checked).toBe(true),
+    );
   });
 });

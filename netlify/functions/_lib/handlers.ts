@@ -280,10 +280,8 @@ export async function grantFollowerRewards(
 async function onChatMessage(deps: Deps, event: any) {
   const config = await deps.repo.getConfig();
   const login = String(event.chatter_user_login ?? "").toLowerCase();
-  if (
-    event.chatter_user_id === event.broadcaster_user_id ||
-    config.botLogins.includes(login)
-  )
+  const isBroadcaster = event.chatter_user_id === event.broadcaster_user_id;
+  if ((isBroadcaster && !config.streamerPlays) || config.botLogins.includes(login))
     return;
 
   const text: string = event.message?.text ?? "";

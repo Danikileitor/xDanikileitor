@@ -88,6 +88,8 @@ export interface ConfigDoc {
   lastFollowers: number | null;
   lastFollowersAt?: number | null;
   botLogins: string[];
+  /** Si es true el streamer puntúa y puede combatir como un viewer más (por defecto no). */
+  streamerPlays?: boolean;
 }
 
 /**
