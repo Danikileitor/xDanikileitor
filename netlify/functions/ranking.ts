@@ -4,7 +4,12 @@ import { getDb } from "./_lib/db";
 import { json, serverError } from "./_lib/http";
 import { oauthConfig } from "./_lib/runtime";
 import { fetchAppToken, fetchAvatars } from "./_lib/twitchApi";
-import { parseLimit, parseRankBy, rankUsers } from "./_lib/queries";
+import {
+  parseLimit,
+  parseRankBy,
+  rankUsers,
+  RANKING_PROJECTION,
+} from "./_lib/queries";
 
 const AVATAR_TTL_MS = 60 * 60 * 1000;
 const avatarCache = new Map<string, { url: string | null; until: number }>();
@@ -50,23 +55,16 @@ export default async (req: Request): Promise<Response> => {
     const limit = parseLimit(url.searchParams.get("limit"));
     const users = (await getDb()).collection<UserDoc>("users");
 
-    const projection = {
-      _id: 0,
-      login: 1,
-      displayName: 1,
-      points: 1,
-      messages: 1,
-      emotes: 1,
-      wins: 1,
-      "team.bst": 1,
-    };
     const docs =
       by === "bst"
         ? await users
-            .find({ "team.0": { $exists: true } }, { projection })
+            .find(
+              { "team.0": { $exists: true } },
+              { projection: RANKING_PROJECTION },
+            )
             .toArray()
         : await users
-            .find({ [by]: { $gt: 0 } }, { projection })
+            .find({ [by]: { $gt: 0 } }, { projection: RANKING_PROJECTION })
             .sort({ [by]: -1, login: 1 })
             .limit(limit)
             .toArray();

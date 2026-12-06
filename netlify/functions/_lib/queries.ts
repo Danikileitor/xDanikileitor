@@ -20,6 +20,22 @@ export function parseLimit(value: string | null): number {
 const metric = (user: UserDoc, by: RankBy): number =>
   by === 'bst' ? user.team.reduce((sum, p) => sum + p.bst, 0) : user[by];
 
+/** Campos que lee el ranking: `team.*` incluye todo lo que usa la vista previa del equipo (si falta uno, llega vacío). */
+export const RANKING_PROJECTION = {
+  _id: 0,
+  login: 1,
+  displayName: 1,
+  points: 1,
+  messages: 1,
+  emotes: 1,
+  wins: 1,
+  'team.bst': 1,
+  'team.name': 1,
+  'team.sprite': 1,
+  'team.tier': 1,
+  'team.shiny': 1,
+} as const;
+
 /** Lo mínimo de cada Pokémon para dibujar el equipo en los rankings. */
 export interface TeamPreview {
   name: string;

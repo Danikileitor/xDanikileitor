@@ -2380,3 +2380,29 @@ body.overlay-body {
   color: var(--muted);
   font-size: 0.8rem;
 }
+
+/* Scrollbars finos y del color de la web (chat, listas, historial del admin y la propia página) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 55%, transparent) transparent;
+}
+
+@supports not (scrollbar-color: auto) {
+  *::-webkit-scrollbar {
+    width: 0.55rem;
+    height: 0.55rem;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--muted) 55%, transparent);
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: var(--dice);
+  }
+}

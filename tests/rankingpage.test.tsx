@@ -141,4 +141,20 @@ describe("Rankings podium", () => {
       within(podium).queryByRole("list", { name: /Equipo de/ }),
     ).toBeNull();
   });
+
+  it("does not crash the page when a team entry arrives empty", async () => {
+    current = [
+      {
+        login: "zed",
+        displayName: "Zed",
+        value: 10,
+        team: [{}],
+      } as unknown as (typeof items)[number],
+    ];
+    mount();
+    const podium = await screen.findByRole("list", { name: "Podio" });
+    const grid = within(podium).getByRole("list", { name: "Equipo de Zed" });
+    expect(grid.querySelectorAll("li")).toHaveLength(6);
+    expect(within(grid).queryAllByRole("img")).toHaveLength(0);
+  });
 });

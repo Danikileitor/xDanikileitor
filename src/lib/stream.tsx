@@ -106,7 +106,6 @@ export function StreamPlayer() {
         title="Directo de xDanikileitor"
         src={src}
         allow="autoplay; fullscreen"
-        allowFullScreen
       />
       {!big && (
         <button

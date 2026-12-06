@@ -59,7 +59,7 @@ function MiniTeam({
       aria-label={`Equipo de ${name}`}
     >
       {Array.from({ length: TEAM_SLOTS }, (_, i) => {
-        const p = team[i];
+        const p = team[i]?.name ? team[i] : undefined;
         return p ? (
           <li
             key={i}
