@@ -38,6 +38,7 @@ export function Home() {
         <p className="hero__lead">
           Randomlocke de Pokémon en directo. Suma puntos en el chat, consigue un
           Pokémon cada 500 y reta a otros con <code>!combate @usuario</code>.
+          Mira tu equipo con <code>!equipo</code>.
         </p>
         <div className="hero__actions">
           <Link className="button button--primary" to="/rankings">

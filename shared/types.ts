@@ -38,6 +38,8 @@ export interface UserDoc {
   team: OwnedPokemon[];
   awardCount: number;
   lastScoredAt: number | null;
+  /** Última vez que se respondió a su `!equipo` (para no inundar el chat). */
+  lastTeamAt?: number;
   followed: boolean;
   createdAt: number;
   /** Versión para escrituras condicionales: evita que una invocación pise a otra simultánea. */

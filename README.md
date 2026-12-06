@@ -1,6 +1,6 @@
 # Randomlocke de xDanikileitor
 
-Web para el canal de Twitch **xDanikileitor**: el chat gana puntos, cada 500 puntos recibe un Pokémon aleatorio y los viewers pueden retarse con `!combate`. Hay rankings, buscador de viewers y una meta de followers.
+Web para el canal de Twitch **xDanikileitor**: el chat gana puntos, cada 500 puntos recibe un Pokémon aleatorio y los viewers pueden retarse con `!combate` y ver su equipo en el chat con `!equipo` (o `!equipo @usuario`; responde como máximo una vez cada 20 s por persona). Hay rankings, buscador de viewers y una meta de followers.
 
 - **Front:** Vite + React + TypeScript (`src/`).
 - **Backend:** Netlify Functions (`netlify/functions/`), con los eventos del chat recibidos por EventSub (webhooks de Twitch).

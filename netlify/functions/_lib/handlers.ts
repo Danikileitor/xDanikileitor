@@ -281,7 +281,10 @@ async function onChatMessage(deps: Deps, event: any) {
   const config = await deps.repo.getConfig();
   const login = String(event.chatter_user_login ?? "").toLowerCase();
   const isBroadcaster = event.chatter_user_id === event.broadcaster_user_id;
-  if ((isBroadcaster && !config.streamerPlays) || config.botLogins.includes(login))
+  if (
+    (isBroadcaster && !config.streamerPlays) ||
+    config.botLogins.includes(login)
+  )
     return;
 
   const text: string = event.message?.text ?? "";
@@ -340,6 +343,11 @@ async function runCommand(deps: Deps, user: UserDoc, command: ParsedCommand) {
   const { repo } = deps;
   const now = deps.now();
   const me = `@${user.displayName}`;
+
+  if (command.name === "equipo") {
+    await runTeamCommand(deps, user, command.target);
+    return;
+  }
 
   if (command.name === "combate") {
     const opponent = await repo.getUserByLogin(command.target);
@@ -700,4 +708,62 @@ export async function adjustPoints(
   );
   const after = (await deps.repo.getUserById(existing.twitchId))?.points ?? 0;
   return { before, after, awarded };
+}
+
+const TEAM_COMMAND_COOLDOWN_MS = 20_000;
+
+const prettyName = (name: string) =>
+  name
+    .split("-")
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+
+/** `!equipo` / `!equipo @usuario`: responde en el chat con el equipo, como máximo una vez cada 20 s por usuario. */
+async function runTeamCommand(deps: Deps, user: UserDoc, target: string) {
+  const now = deps.now();
+  if (
+    user.lastTeamAt !== undefined &&
+    now - user.lastTeamAt < TEAM_COMMAND_COOLDOWN_MS
+  )
+    return;
+  await updateUser(
+    deps,
+    user.twitchId,
+    user.login,
+    user.displayName,
+    async (u) => {
+      u.lastTeamAt = now;
+      return [];
+    },
+    { recordAwards: false },
+  );
+
+  const me = `@${user.displayName}`;
+  const owner =
+    target && target !== user.login
+      ? await deps.repo.getUserByLogin(target)
+      : user;
+  if (!owner) {
+    await announce(deps, `${me}, no conozco a @${target}.`);
+    return;
+  }
+  if (owner.team.length === 0) {
+    await announce(
+      deps,
+      owner === user
+        ? `${me}, aún no tienes ningún Pokémon: sigue el canal para recibir uno de regalo o consigue 500 puntos.`
+        : `${me}, @${owner.displayName} todavía no tiene Pokémon.`,
+    );
+    return;
+  }
+  const list = owner.team
+    .map((p) => `${prettyName(p.name)} (${p.tier}${p.shiny ? " ✨" : ""})`)
+    .join(", ");
+  const bst = owner.team.reduce((sum, p) => sum + p.bst, 0);
+  await announce(
+    deps,
+    owner === user
+      ? `${me}, tu equipo: ${list} · BST ${bst}`
+      : `${me}, equipo de @${owner.displayName}: ${list} · BST ${bst}`,
+  );
 }

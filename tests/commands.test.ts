@@ -23,4 +23,20 @@ describe('parseCommand', () => {
     expect(parseCommand('hola')).toBeNull();
     expect(parseCommand('!otro @user')).toBeNull();
   });
+
+  it('parses !equipo with no target, meaning your own team', () => {
+    expect(parseCommand('!equipo')).toEqual({ name: 'equipo', target: '' });
+    expect(parseCommand('  !EQUIPO  ')).toEqual({ name: 'equipo', target: '' });
+  });
+
+  it('parses !equipo with someone else as target', () => {
+    expect(parseCommand('!equipo @Bea')).toEqual({ name: 'equipo', target: 'bea' });
+    expect(parseCommand('!equipo bea')).toEqual({ name: 'equipo', target: 'bea' });
+  });
+
+  it('does not take !equipo inside other words or with junk', () => {
+    expect(parseCommand('!equipos')).toBeNull();
+    expect(parseCommand('!equipo @a b')).toBeNull();
+    expect(parseCommand('mi !equipo')).toBeNull();
+  });
 });

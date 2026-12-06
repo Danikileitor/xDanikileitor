@@ -748,3 +748,57 @@ describe('adjustPoints (admin correction)', () => {
     expect(await adjustPoints(t.deps, 'nadie', 10)).toBeNull();
   });
 });
+
+
+describe('!equipo', () => {
+  const team = (): OwnedPokemon[] => [
+    { ...mon('rattata', 'normal'), tier: 'C', bst: 253 },
+    { ...mon('flutter-mane', 'ghost'), tier: 'S', bst: 570, shiny: true },
+  ];
+
+  it('tells you your own team with tiers, shiny marks and the BST total', async () => {
+    const t = setup({ users: [userDoc('ana', team())] });
+    await t.send('channel.chat.message', chat('ana', '!equipo'));
+    const reply = t.said.at(-1)!;
+    expect(reply).toContain('@ana');
+    expect(reply).toContain('Rattata (C)');
+    expect(reply).toContain('Flutter Mane (S ✨)');
+    expect(reply).toContain('BST 823');
+  });
+
+  it("tells someone else's team", async () => {
+    const t = setup({ users: [userDoc('ana', []), userDoc('bea', team())] });
+    await t.send('channel.chat.message', chat('ana', '!equipo @Bea'));
+    expect(t.said.at(-1)).toMatch(/@ana.*@bea.*Rattata/);
+  });
+
+  it('says when the team is empty or the user is unknown', async () => {
+    const t = setup({ users: [userDoc('ana', []), userDoc('bea', [])] });
+    await t.send('channel.chat.message', chat('ana', '!equipo'));
+    expect(t.said.at(-1)).toMatch(/aún no tienes ningún Pokémon/);
+    t.advance(60_000);
+    await t.send('channel.chat.message', chat('ana', '!equipo @bea'));
+    expect(t.said.at(-1)).toMatch(/@bea todavía no tiene Pokémon/);
+    t.advance(60_000);
+    await t.send('channel.chat.message', chat('ana', '!equipo @nadie'));
+    expect(t.said.at(-1)).toMatch(/no conozco a @nadie/);
+  });
+
+  it('answers once every 20 seconds per user so it cannot flood the chat', async () => {
+    const t = setup({ users: [userDoc('ana', team())] });
+    await t.send('channel.chat.message', chat('ana', '!equipo'));
+    const after1 = t.said.length;
+    t.advance(5_000);
+    await t.send('channel.chat.message', chat('ana', '!equipo'));
+    expect(t.said).toHaveLength(after1);
+    t.advance(20_000);
+    await t.send('channel.chat.message', chat('ana', '!equipo'));
+    expect(t.said).toHaveLength(after1 + 1);
+  });
+
+  it('does not count the command as a new player when the user has no record yet', async () => {
+    const t = setup();
+    await t.send('channel.chat.message', chat('nueva', '!equipo'));
+    expect(t.said.at(-1)).toMatch(/aún no tienes ningún Pokémon/);
+  });
+});
