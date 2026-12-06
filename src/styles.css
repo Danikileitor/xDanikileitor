@@ -2220,3 +2220,22 @@ body.overlay-body {
 .alert--battle {
   --tc: var(--shiny);
 }
+
+/* Admin: bots e historial */
+.admin__bots li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  max-width: 24rem;
+}
+
+.admin__audit {
+  max-height: 22rem;
+  overflow: auto;
+}
+
+.admin__audit time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}

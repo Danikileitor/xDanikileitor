@@ -1,4 +1,5 @@
 import type { Config } from '@netlify/functions';
+import { auditTo } from './_lib/audit';
 import { getDb } from './_lib/db';
 import { grantFollowerRewards } from './_lib/handlers';
 import { createMongoRepo } from './_lib/mongoRepo';
@@ -7,7 +8,10 @@ import { broadcasterAccess, createSay } from './_lib/runtime';
 import { fetchAllFollowers } from './_lib/twitchApi';
 
 const json = (data: unknown, status = 200) =>
-  new Response(JSON.stringify(data, null, 2), { status, headers: { 'content-type': 'application/json' } });
+  new Response(JSON.stringify(data, null, 2), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
 
 // Margen bajo el límite de la función de Netlify (10 s por defecto) para terminar y responder.
 const BUDGET_MS = 7_000;
@@ -28,10 +32,17 @@ export default async (req: Request): Promise<Response> => {
     const followers = await fetchAllFollowers(await broadcasterAccess(db));
     const repo = await createMongoRepo(db);
     const result = await grantFollowerRewards(
-      { repo, say: createSay(db), rng: Math.random, now: Date.now, sevenTvNames: new Set() },
+      {
+        repo,
+        say: createSay(db),
+        rng: Math.random,
+        now: Date.now,
+        sevenTvNames: new Set(),
+      },
       followers,
       started + BUDGET_MS,
     );
+    await auditTo(db, 'backfill', `Recompensas a followers antiguos: ${followers.length} followers revisados`);
     return json({ followers: followers.length, ...result });
   } catch (err) {
     console.error('backfill-followers failed', err);

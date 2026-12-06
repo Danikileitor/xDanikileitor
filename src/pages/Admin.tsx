@@ -12,6 +12,12 @@ const MAX_BACKFILL_PASSES = 60;
 const MAX_GIFT_PASSES = 60;
 const TIERS = ["C", "B", "A", "S", "Z"] as const;
 
+interface AuditLine {
+  at: number;
+  action: string;
+  summary: string;
+}
+
 interface GiftReply {
   processed: number;
   gifted: number;
@@ -94,6 +100,7 @@ export function Admin() {
       setBusy(name);
       try {
         await task();
+        await refreshAudit.current();
       } finally {
         lock.current = false;
         setBusy(null);
@@ -112,6 +119,18 @@ export function Admin() {
   const [newLogin, setNewLogin] = useState("");
   const [newFollower, setNewFollower] = useState(false);
   const [newError, setNewError] = useState<string | null>(null);
+
+  const [pointsLogin, setPointsLogin] = useState("");
+  const [pointsDelta, setPointsDelta] = useState("");
+  const [pointsReason, setPointsReason] = useState("");
+  const [pointsError, setPointsError] = useState<string | null>(null);
+
+  const [bots, setBots] = useState<string[] | null>(null);
+  const [botLogin, setBotLogin] = useState("");
+  const [botError, setBotError] = useState<string | null>(null);
+
+  const [audit, setAudit] = useState<AuditLine[] | null>(null);
+  const refreshAudit = useRef<() => Promise<void>>(async () => {});
 
   useEffect(() => {
     const meta = document.createElement("meta");
@@ -152,6 +171,36 @@ export function Admin() {
     },
     [write],
   );
+
+  const loadBots = useCallback(async (secret: string) => {
+    const reply = await callAdmin<{ bots?: string[] }>(
+      "/api/admin-bots",
+      secret,
+      "GET",
+    );
+    if (reply.ok) setBots(reply.data.bots ?? []);
+  }, []);
+
+  const loadAudit = useCallback(async (secret: string) => {
+    const reply = await callAdmin<{ items?: AuditLine[] }>(
+      "/api/admin-audit",
+      secret,
+      "GET",
+    );
+    if (reply.ok) setAudit(reply.data.items ?? []);
+  }, []);
+
+  useEffect(() => {
+    refreshAudit.current = async () => {
+      if (key) await loadAudit(key);
+    };
+  }, [key, loadAudit]);
+
+  useEffect(() => {
+    if (!key) return;
+    void loadBots(key);
+    void loadAudit(key);
+  }, [key, loadBots, loadAudit]);
 
   useEffect(() => {
     if (!key) return;
@@ -332,6 +381,65 @@ export function Admin() {
         setNewLogin("");
       }
       await loadStatus(key);
+    });
+  }
+
+  async function runPoints(event: FormEvent) {
+    event.preventDefault();
+    setPointsError(null);
+    const login = pointsLogin.trim().replace(/^@/, "").toLowerCase();
+    if (!login) return setPointsError("Escribe el usuario de Twitch");
+    const delta = Number(pointsDelta);
+    if (pointsDelta.trim() === "" || !Number.isInteger(delta))
+      return setPointsError("La cantidad debe ser un número entero");
+    if (delta === 0)
+      return setPointsError("La cantidad debe ser distinto de 0");
+    const reason = pointsReason.trim();
+    if (!reason) return setPointsError("Indica el motivo de la corrección");
+    await exclusive("points", async () => {
+      const reply = await callAdmin<{
+        before: number;
+        after: number;
+        awarded: number;
+      }>("/api/admin-points", key, "POST", { login, delta, reason });
+      if (!reply.ok) {
+        write(`Corrección falló: ${errorText(reply.data)}`, true);
+        return;
+      }
+      const extra = reply.data.awarded
+        ? ` (+${reply.data.awarded} Pokémon)`
+        : "";
+      write(
+        `${login}: ${reply.data.before} → ${reply.data.after} puntos${extra}.`,
+      );
+      setPointsDelta("");
+      setPointsReason("");
+      await loadStatus(key);
+    });
+  }
+
+  async function runBot(action: "add" | "remove", raw: string) {
+    setBotError(null);
+    const login = raw.trim().replace(/^@/, "").toLowerCase();
+    if (!login) return setBotError("Escribe el usuario del bot");
+    await exclusive(`bot-${action}`, async () => {
+      const reply = await callAdmin<{ bots?: string[] }>(
+        "/api/admin-bots",
+        key,
+        "POST",
+        { action, login },
+      );
+      if (!reply.ok) {
+        write(`Bots falló: ${errorText(reply.data)}`, true);
+        return;
+      }
+      setBots(reply.data.bots ?? []);
+      if (action === "add") setBotLogin("");
+      write(
+        action === "add"
+          ? `${login} ya no puntúa.`
+          : `${login} vuelve a puntuar.`,
+      );
     });
   }
 
@@ -610,6 +718,138 @@ export function Admin() {
             </p>
           )}
         </form>
+      </section>
+
+      <section className="section" aria-labelledby="points-title">
+        <h2 id="points-title">Corregir puntos</h2>
+        <form className="admin-form" onSubmit={runPoints}>
+          <label htmlFor="points-login">Usuario a corregir</label>
+          <input
+            id="points-login"
+            value={pointsLogin}
+            onChange={(e) => setPointsLogin(e.target.value)}
+          />
+          <label htmlFor="points-delta">
+            Puntos a sumar o restar (negativo resta)
+          </label>
+          <input
+            id="points-delta"
+            inputMode="numeric"
+            value={pointsDelta}
+            onChange={(e) => setPointsDelta(e.target.value)}
+          />
+          <label htmlFor="points-reason">Motivo</label>
+          <input
+            id="points-reason"
+            value={pointsReason}
+            onChange={(e) => setPointsReason(e.target.value)}
+          />
+          <p className="status">
+            Sumar da los Pokémon que desbloquee. Restar no quita Pokémon: el
+            siguiente hay que volver a ganarlo. El motivo queda en el historial.
+          </p>
+          <button
+            type="submit"
+            className="button"
+            disabled={busy !== null}
+            aria-busy={busy === "points"}
+          >
+            Aplicar corrección
+          </button>
+          {pointsError && (
+            <p className="status status--error" role="alert">
+              {pointsError}
+            </p>
+          )}
+        </form>
+      </section>
+
+      <section className="section" aria-labelledby="bots-title">
+        <h2 id="bots-title">Bots ignorados</h2>
+        <p className="status">
+          Estas cuentas no puntúan ni salen en los rankings nuevos.
+        </p>
+        {bots === null ? (
+          <p className="status">Cargando bots…</p>
+        ) : bots.length === 0 ? (
+          <p className="status">No hay bots ignorados.</p>
+        ) : (
+          <ul className="admin__list admin__bots">
+            {bots.map((b) => (
+              <li key={b}>
+                <span>{b}</span>
+                <button
+                  type="button"
+                  className="button button--small"
+                  disabled={busy !== null}
+                  aria-busy={busy === "bot-remove"}
+                  aria-label={`Quitar a ${b}`}
+                  onClick={() => void runBot("remove", b)}
+                >
+                  Quitar
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form
+          className="admin-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void runBot("add", botLogin);
+          }}
+        >
+          <label htmlFor="bot-login">Usuario del bot</label>
+          <input
+            id="bot-login"
+            value={botLogin}
+            onChange={(e) => setBotLogin(e.target.value)}
+          />
+          <button
+            type="submit"
+            className="button"
+            disabled={busy !== null}
+            aria-busy={busy === "bot-add"}
+          >
+            Añadir bot
+          </button>
+          {botError && (
+            <p className="status status--error" role="alert">
+              {botError}
+            </p>
+          )}
+        </form>
+      </section>
+
+      <section className="section" aria-labelledby="audit-title">
+        <div className="panel__head">
+          <h2 id="audit-title">Historial de acciones</h2>
+          <button
+            type="button"
+            className="button button--small"
+            disabled={busy !== null}
+            onClick={() => void loadAudit(key)}
+          >
+            Actualizar historial
+          </button>
+        </div>
+        {audit === null ? (
+          <p className="status">Cargando historial…</p>
+        ) : audit.length === 0 ? (
+          <p className="status">Todavía no hay acciones registradas.</p>
+        ) : (
+          <ol className="admin__log admin__audit">
+            {audit.map((a, i) => (
+              <li key={`${a.at}-${i}`}>
+                <time dateTime={new Date(a.at).toISOString()}>
+                  {new Date(a.at).toLocaleString("es-ES")}
+                </time>{" "}
+                <span className="pill pill--outline">{a.action}</span>{" "}
+                {a.summary}
+              </li>
+            ))}
+          </ol>
+        )}
       </section>
 
       <section className="section" aria-labelledby="log-title">

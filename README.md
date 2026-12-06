@@ -164,6 +164,8 @@ Página oculta (no aparece en el menú, lleva `noindex`). Pide `ADMIN_SECRET`, q
 
 El panel también permite **regalar Pokémon** (a usuarios concretos o a todos, con tier y cantidad; con el equipo completo mejora al de menor BST y nunca gasta los premios por puntos) y **registrar un usuario** a mano (se busca su id real en Twitch; opcionalmente con lo de un follower). Funciones: `/api/admin-gift` y `/api/admin-user`, ambas con `Authorization: Bearer ADMIN_SECRET`.
 
+Además: **corregir puntos** (`/api/admin-points`: suma o resta con un motivo obligatorio; sumar da los Pokémon que desbloquee, restar nunca quita Pokémon ni baja de 0), **bots ignorados** (`/api/admin-bots`: añadir o quitar cuentas que no puntúan) e **historial de acciones** (`/api/admin-audit`: las últimas 50 acciones del panel, guardadas en la colección `audit`; si el registro falla, la acción no se rompe).
+
 ## Overlay para OBS
 
 `/overlay` es una página con fondo transparente que enseña, de una en una, las alertas de **nuevo follow**, de **Pokémon conseguido / mejorado / shiny / regalado**. En OBS: *Fuentes → Navegador* con la URL `https://xdanikileitor.netlify.app/overlay`, tamaño 1920×1080 y sin marcar "Apagar fuente cuando no esté visible". Al abrirlo no repite lo que ya estaba en el historial; solo anuncia lo nuevo. También anuncia los **combates terminados** (ganador, rival y marcador).

@@ -1,4 +1,5 @@
 import type { Config } from '@netlify/functions';
+import { auditTo } from './_lib/audit';
 import { getDb } from './_lib/db';
 import { createMongoRepo } from './_lib/mongoRepo';
 import { isAdmin } from './_lib/oauthState';
@@ -7,7 +8,10 @@ import { getSenderToken } from './_lib/tokens';
 import { buildSubscriptionRequest, fetchAppToken, neededSubscriptions, refreshAccessToken } from './_lib/twitchApi';
 
 const json = (data: unknown, status = 200) =>
-  new Response(JSON.stringify(data, null, 2), { status, headers: { 'content-type': 'application/json' } });
+  new Response(JSON.stringify(data, null, 2), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
 
 /** POST /api/setup-eventsub con `Authorization: Bearer ADMIN_SECRET`: crea las suscripciones que falten. */
 export default async (req: Request): Promise<Response> => {
@@ -18,7 +22,13 @@ export default async (req: Request): Promise<Response> => {
   const broadcasterId = process.env.TWITCH_BROADCASTER_ID;
   const secret = process.env.TWITCH_EVENTSUB_SECRET;
   const siteUrl = (process.env.SITE_URL ?? '').replace(/\/$/, '');
-  if (!broadcasterId || !secret || !siteUrl) return json({ error: 'missing TWITCH_BROADCASTER_ID / TWITCH_EVENTSUB_SECRET / SITE_URL' }, 500);
+  if (!broadcasterId || !secret || !siteUrl)
+    return json(
+      {
+        error: 'missing TWITCH_BROADCASTER_ID / TWITCH_EVENTSUB_SECRET / SITE_URL',
+      },
+      500,
+    );
 
   try {
     const { clientId, clientSecret } = oauthConfig();
@@ -34,11 +44,17 @@ export default async (req: Request): Promise<Response> => {
 
     // Los webhooks de EventSub se gestionan con un token de aplicación.
     const appToken = await fetchAppToken({ clientId, clientSecret });
-    const headers = { Authorization: `Bearer ${appToken}`, 'Client-Id': clientId, 'content-type': 'application/json' };
+    const headers = {
+      Authorization: `Bearer ${appToken}`,
+      'Client-Id': clientId,
+      'content-type': 'application/json',
+    };
 
     const existingRes = await fetch('https://api.twitch.tv/helix/eventsub/subscriptions?first=100', { headers });
-    const existing: { type: string; status: string }[] = existingRes.ok ? (await existingRes.json()).data ?? [] : [];
-    const active = new Set(existing.filter((s) => s.status === 'enabled' || s.status.includes('pending')).map((s) => s.type));
+    const existing: { type: string; status: string }[] = existingRes.ok ? ((await existingRes.json()).data ?? []) : [];
+    const active = new Set(
+      existing.filter((s) => s.status === 'enabled' || s.status.includes('pending')).map((s) => s.type),
+    );
 
     const results: Record<string, string> = {};
     for (const sub of neededSubscriptions(config.affiliate)) {
@@ -60,7 +76,18 @@ export default async (req: Request): Promise<Response> => {
       });
       results[sub.type] = res.ok ? 'creada' : `error ${res.status}: ${await res.text()}`;
     }
-    return json({ affiliate: config.affiliate, readingAs: sender.role, results });
+    await auditTo(
+      db,
+      'eventsub',
+      `Suscripciones: ${Object.entries(results)
+        .map(([t, r]) => `${t} ${r.split(':')[0]}`)
+        .join(', ')}`,
+    );
+    return json({
+      affiliate: config.affiliate,
+      readingAs: sender.role,
+      results,
+    });
   } catch (err) {
     console.error('setup-eventsub failed', err);
     return json({ error: err instanceof Error ? err.message : 'unknown' }, 500);

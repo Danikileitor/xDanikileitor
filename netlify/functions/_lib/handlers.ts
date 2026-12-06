@@ -667,3 +667,39 @@ export async function registerUser(
   );
   return { created, rewarded };
 }
+
+/**
+ * Corrección manual de puntos desde el panel. Sumar funciona como cualquier ganancia (da los Pokémon que desbloquea);
+ * restar baja los puntos hasta un mínimo de 0 y NO quita Pokémon: el siguiente hay que volver a ganarlo.
+ * Devuelve null si el usuario no existe.
+ */
+export async function adjustPoints(
+  deps: Deps,
+  login: string,
+  delta: number,
+): Promise<{ before: number; after: number; awarded: number } | null> {
+  const existing = await deps.repo.getUserByLogin(login);
+  if (!existing) return null;
+  let before = 0;
+  let awarded = 0;
+  await updateUser(
+    deps,
+    existing.twitchId,
+    existing.login,
+    existing.displayName,
+    async (u) => {
+      before = u.points;
+      const teamBefore = u.awardCount;
+      if (delta >= 0) {
+        const messages = await grantPoints(deps, u, delta);
+        awarded = u.awardCount - teamBefore;
+        return messages;
+      }
+      u.points = Math.max(0, u.points + delta);
+      awarded = 0;
+      return [];
+    },
+  );
+  const after = (await deps.repo.getUserById(existing.twitchId))?.points ?? 0;
+  return { before, after, awarded };
+}

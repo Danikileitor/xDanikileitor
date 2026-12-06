@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { giftToUsers, grantFollowerRewards, handleNotification, registerUser } from '../netlify/functions/_lib/handlers';
+import {
+  adjustPoints,
+  giftToUsers,
+  grantFollowerRewards,
+  handleNotification,
+  registerUser,
+} from '../netlify/functions/_lib/handlers';
 import type { OwnedPokemon, PokemonSpecies, PokemonType, UserDoc } from '../shared/types';
 import { createMemoryRepo } from './helpers/memoryRepo';
 
@@ -178,7 +184,10 @@ describe('handleNotification: battles', () => {
     t.advance(10_000);
     await t.send('channel.chat.message', chat('bob', '!acepto @ana'));
     const line = t.activity.find((a) => a.kind === 'battle');
-    expect(line).toMatchObject({ login: 'ana', battle: { winner: 'ana', loser: 'bob', score: '1 – 0', rewarded: true } });
+    expect(line).toMatchObject({
+      login: 'ana',
+      battle: { winner: 'ana', loser: 'bob', score: '1 – 0', rewarded: true },
+    });
     t.advance(10_000);
     await t.send('channel.chat.message', chat('ana', '!combate @bob'));
     t.advance(10_000);
@@ -458,7 +467,12 @@ describe('live chat feed', () => {
 });
 
 describe('full team upgrade', () => {
-  const pool = [species(1, 'mon-c', 'C', 300), species(2, 'mon-b', 'B', 420), species(3, 'mon-a', 'A', 520), species(4, 'mon-s', 'S', 600)];
+  const pool = [
+    species(1, 'mon-c', 'C', 300),
+    species(2, 'mon-b', 'B', 420),
+    species(3, 'mon-a', 'A', 520),
+    species(4, 'mon-s', 'S', 600),
+  ];
   const six = () => [1, 2, 3, 4, 5, 6].map((i) => ({ ...mon(`m${i}`, 'normal'), speciesId: i, tier: 'C' as const }));
 
   it('upgrades a member instead of adding a seventh, and announces it', async () => {
@@ -507,7 +521,11 @@ describe('giftToUsers (admin gift)', () => {
   });
 
   it('upgrades the lowest-BST member when the team is already full', async () => {
-    const six = [1, 2, 3, 4, 5, 6].map((i) => ({ ...mon(`m${i}`, 'normal', 300 + i), speciesId: 10 + i, tier: 'C' as const }));
+    const six = [1, 2, 3, 4, 5, 6].map((i) => ({
+      ...mon(`m${i}`, 'normal', 300 + i),
+      speciesId: 10 + i,
+      tier: 'C' as const,
+    }));
     const t = setup({ pool, users: [{ ...userDoc('ana', six), awardCount: 4 }] });
     await giftToUsers(t.deps, [target('ana')], { count: 1, tier: 'C', announce: false });
     const ana = t.users.get('id-ana')!;
@@ -539,13 +557,20 @@ describe('giftToUsers (admin gift)', () => {
 
   it('stops at the deadline and reports how far it got', async () => {
     const t = setup({ pool });
-    const r = await giftToUsers(t.deps, [target('ana'), target('bea')], { count: 1, tier: 'C', announce: false }, t.deps.now() - 1);
+    const r = await giftToUsers(
+      t.deps,
+      [target('ana'), target('bea')],
+      { count: 1, tier: 'C', announce: false },
+      t.deps.now() - 1,
+    );
     expect(r).toEqual({ processed: 0, gifted: 0, finished: false });
   });
 
   it('refuses to gift when the catalogue is empty', async () => {
     const t = setup({ pool: [] });
-    await expect(giftToUsers(t.deps, [target('ana')], { count: 1, tier: 'C', announce: false })).rejects.toThrow(/catálogo/);
+    await expect(giftToUsers(t.deps, [target('ana')], { count: 1, tier: 'C', announce: false })).rejects.toThrow(
+      /catálogo/,
+    );
   });
 });
 
@@ -603,7 +628,11 @@ describe('award lines in the live feed', () => {
   });
 
   it('records an upgrade with the Pokémon it replaces', async () => {
-    const six = [1, 2, 3, 4, 5, 6].map((i) => ({ ...mon(`m${i}`, 'normal', 300 + i), speciesId: 10 + i, tier: 'C' as const }));
+    const six = [1, 2, 3, 4, 5, 6].map((i) => ({
+      ...mon(`m${i}`, 'normal', 300 + i),
+      speciesId: 10 + i,
+      tier: 'C' as const,
+    }));
     const t = setup({ pool, users: [{ ...userDoc('ana', six, 499), awardCount: 0 }] });
     await t.send('channel.chat.message', chat('ana', 'hola'));
     expect(awards(t)[0].award).toMatchObject({ outcome: 'tier', tier: 'B', from: 'm1' });
@@ -653,5 +682,35 @@ describe('award lines in the live feed', () => {
     const many = setup({ pool });
     await giftToUsers(many.deps, ['a', 'b', 'c', 'd'].map(target), { count: 1, tier: 'C', announce: true });
     expect(awards(many)).toHaveLength(0);
+  });
+});
+
+describe('adjustPoints (admin correction)', () => {
+  it('adds points and hands out the Pokémon they unlock', async () => {
+    const t = setup({ users: [{ ...userDoc('ana', []), points: 450, awardCount: 0 }] });
+    const result = await adjustPoints(t.deps, 'ana', 100);
+    expect(result).toMatchObject({ before: 450, after: 550, awarded: 1 });
+    expect(t.users.get('id-ana')?.points).toBe(550);
+    expect(t.users.get('id-ana')?.team).toHaveLength(1);
+  });
+
+  it('subtracts points but never below zero and never takes Pokémon away', async () => {
+    const t = setup({ users: [{ ...userDoc('ana', [mon('a1', 'fire')]), points: 600, awardCount: 1 }] });
+    expect(await adjustPoints(t.deps, 'ana', -250)).toMatchObject({ before: 600, after: 350, awarded: 0 });
+    expect(t.users.get('id-ana')?.team).toHaveLength(1);
+    expect(await adjustPoints(t.deps, 'ana', -9999)).toMatchObject({ before: 350, after: 0 });
+    expect(t.users.get('id-ana')?.points).toBe(0);
+  });
+
+  it('after a reduction the user has to earn the next Pokémon again', async () => {
+    const t = setup({ users: [{ ...userDoc('ana', [mon('a1', 'fire')]), points: 600, awardCount: 1 }] });
+    await adjustPoints(t.deps, 'ana', -200);
+    expect(await adjustPoints(t.deps, 'ana', 100)).toMatchObject({ after: 500, awarded: 0 });
+    expect(t.users.get('id-ana')?.team).toHaveLength(1);
+  });
+
+  it('returns null for an unknown login', async () => {
+    const t = setup({ users: [] });
+    expect(await adjustPoints(t.deps, 'nadie', 10)).toBeNull();
   });
 });

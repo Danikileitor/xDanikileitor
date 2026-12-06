@@ -1,12 +1,19 @@
 import type { Config } from '@netlify/functions';
 import type { Tier } from '../../shared/types';
+import { auditTo } from './_lib/audit';
 import { getDb } from './_lib/db';
 import { giftToUsers } from './_lib/handlers';
 import { isAdmin } from './_lib/oauthState';
 import { createAdminDeps } from './_lib/runtime';
 
 const json = (data: unknown, status = 200) =>
-  new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+  new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'content-type': 'application/json',
+      'cache-control': 'no-store',
+    },
+  });
 
 const BUDGET_MS = 7_000;
 const PAGE = 200;
@@ -37,9 +44,14 @@ export default async (req: Request): Promise<Response> => {
   const body = (await req.json().catch(() => null)) as Body | null;
   if (!body) return json({ error: 'cuerpo no válido' }, 400);
   const count = Number(body.count);
-  if (!Number.isInteger(count) || count < 1 || count > 6) return json({ error: 'count debe ser un entero de 1 a 6' }, 400);
+  if (!Number.isInteger(count) || count < 1 || count > 6)
+    return json({ error: 'count debe ser un entero de 1 a 6' }, 400);
   if (!TIERS.includes(body.tier as Tier)) return json({ error: 'tier no válido' }, 400);
-  const options = { count, tier: body.tier as Tier, announce: body.announce !== false };
+  const options = {
+    count,
+    tier: body.tier as Tier,
+    announce: body.announce !== false,
+  };
 
   const started = Date.now();
   const deadline = started + BUDGET_MS;
@@ -56,11 +68,25 @@ export default async (req: Request): Promise<Response> => {
       const notFound: string[] = [];
       for (const login of logins) {
         const user = await deps.repo.getUserByLogin(login);
-        if (user) found.push({ id: user.twitchId, login: user.login, displayName: user.displayName });
+        if (user)
+          found.push({
+            id: user.twitchId,
+            login: user.login,
+            displayName: user.displayName,
+          });
         else notFound.push(login);
       }
       const result = await giftToUsers(deps, found, options, deadline);
-      return json({ ...result, notFound, remaining: found.slice(result.processed).map((f) => f.login) });
+      await auditTo(
+        await getDb(),
+        'regalo',
+        `${options.count}× tier ${options.tier} a ${found.map((f) => '@' + f.login).join(', ')} (${result.gifted} regalos)`,
+      );
+      return json({
+        ...result,
+        notFound,
+        remaining: found.slice(result.processed).map((f) => f.login),
+      });
     }
 
     if (body.mode === 'all') {
@@ -73,6 +99,11 @@ export default async (req: Request): Promise<Response> => {
         const result = await giftToUsers(deps, page, options, deadline);
         processed += result.processed;
         gifted += result.gifted;
+        await auditTo(
+          await getDb(),
+          'regalo',
+          `${options.count}× tier ${options.tier} a todos: lote de ${result.processed} usuarios (${result.gifted} regalos)`,
+        );
         if (!result.finished) {
           const last = page[result.processed - 1]?.id ?? after;
           return json({ processed, gifted, finished: false, nextAfter: last });

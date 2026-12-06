@@ -18,11 +18,28 @@ export function addBotLogin(current: string[], login: string): string[] {
   return current.includes(normalized) ? [...current] : [...current, normalized];
 }
 
+/** Quita un login de la lista de cuentas que no puntúan (sin importar mayúsculas). */
+export function removeBotLogin(current: string[], login: string): string[] {
+  const normalized = login.toLowerCase();
+  return current.filter((l) => l !== normalized);
+}
+
+const LOGIN = /^[a-z0-9_]{1,25}$/;
+
+/** Login de Twitch listo para usar (sin @, en minúsculas), o null si no es válido. */
+export function normalizeLogin(raw: string): string | null {
+  const login = raw.trim().replace(/^@/, '').toLowerCase();
+  return LOGIN.test(login) ? login : null;
+}
+
 export function defaultConfig(): ConfigDoc {
   return {
     affiliate: false,
     followerGoal: 100,
-    milestones: MILESTONES.map((at, i) => ({ at, reward: PLACEHOLDER_REWARDS[i] })),
+    milestones: MILESTONES.map((at, i) => ({
+      at,
+      reward: PLACEHOLDER_REWARDS[i],
+    })),
     lastFollowers: null,
     botLogins: ['nightbot', 'streamelements', 'streamlabs', 'moobot'],
   };
