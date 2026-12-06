@@ -3,6 +3,7 @@ import type {
   BattleDoc,
   OwnedPokemon,
   PrizeEntry,
+  Tier,
 } from "../../shared/types";
 
 export type RankBy = "points" | "messages" | "emotes" | "wins" | "bst";
@@ -14,12 +15,21 @@ export interface Meta {
   milestones: { at: number; reward: string; reached: boolean }[];
 }
 
+export interface TeamPreview {
+  name: string;
+  sprite: string;
+  tier: Tier;
+  shiny: boolean;
+}
+
 export interface RankItem {
   login: string;
   displayName: string;
   value: number;
   /** Foto de perfil de Twitch, si se ha podido obtener. */
   avatar?: string;
+  /** Faltan en respuestas guardadas en caché de antes de existir la vista previa. */
+  team?: TeamPreview[];
 }
 
 export interface Battles {

@@ -83,7 +83,7 @@ describe('rankUsers', () => {
   });
 
   it('respects the limit', () => {
-    expect(rankUsers(users, 'points', 1)).toEqual([{ login: 'bob', displayName: 'BOB', value: 50 }]);
+    expect(rankUsers(users, 'points', 1)).toMatchObject([{ login: 'bob', displayName: 'BOB', value: 50 }]);
   });
 
   it('ranks by wins', () => {
@@ -96,6 +96,33 @@ describe('rankUsers', () => {
       ['bob', 900],
       ['ana', 700],
     ]);
+  });
+});
+
+describe('rankUsers team preview', () => {
+  const p = (name: string, tier: OwnedPokemon['tier'], shiny = false): OwnedPokemon => ({
+    ...mon(300),
+    name,
+    tier,
+    shiny,
+    sprite: `${name}.png`,
+  });
+
+  it('adds a light preview of each team: name, sprite, tier and shiny, in team order', () => {
+    const ranked = rankUsers([user('ana', { points: 5, team: [p('rattata', 'C'), p('mewtwo', 'Z', true)] })], 'points', 10);
+    expect(ranked[0].team).toEqual([
+      { name: 'rattata', sprite: 'rattata.png', tier: 'C', shiny: false },
+      { name: 'mewtwo', sprite: 'mewtwo.png', tier: 'Z', shiny: true },
+    ]);
+  });
+
+  it('does not leak the rest of the Pokémon data', () => {
+    const ranked = rankUsers([user('ana', { points: 5, team: [p('rattata', 'C')] })], 'points', 10);
+    expect(Object.keys(ranked[0].team[0]).sort()).toEqual(['name', 'shiny', 'sprite', 'tier']);
+  });
+
+  it('gives an empty team when the user has none', () => {
+    expect(rankUsers([user('ana', { points: 5 })], 'points', 10)[0].team).toEqual([]);
   });
 });
 

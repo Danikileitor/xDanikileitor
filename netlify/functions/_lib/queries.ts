@@ -1,5 +1,5 @@
 import { CHALLENGE_TTL_MS } from '../../../shared/constants';
-import type { BattleDoc, ConfigDoc, OwnedPokemon, PrizeEntry, UserDoc } from '../../../shared/types';
+import type { BattleDoc, ConfigDoc, OwnedPokemon, PrizeEntry, Tier, UserDoc } from '../../../shared/types';
 
 const FOLLOWERS_CACHE_MS = 60_000;
 const RECENT_BATTLES = 20;
@@ -20,9 +20,22 @@ export function parseLimit(value: string | null): number {
 const metric = (user: UserDoc, by: RankBy): number =>
   by === 'bst' ? user.team.reduce((sum, p) => sum + p.bst, 0) : user[by];
 
+/** Lo mínimo de cada Pokémon para dibujar el equipo en los rankings. */
+export interface TeamPreview {
+  name: string;
+  sprite: string;
+  tier: Tier;
+  shiny: boolean;
+}
+
 export function rankUsers(users: UserDoc[], by: RankBy, limit: number) {
   return users
-    .map((u) => ({ login: u.login, displayName: u.displayName, value: metric(u, by) }))
+    .map((u) => ({
+      login: u.login,
+      displayName: u.displayName,
+      value: metric(u, by),
+      team: u.team.map((p): TeamPreview => ({ name: p.name, sprite: p.sprite, tier: p.tier, shiny: p.shiny })),
+    }))
     .filter((r) => r.value > 0)
     .sort((a, b) => b.value - a.value || a.login.localeCompare(b.login))
     .slice(0, limit);

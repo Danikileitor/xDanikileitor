@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import { Skeleton } from "../components/Skeleton";
-import { getRanking, type RankBy } from "../lib/api";
+import { getRanking, type RankBy, type TeamPreview } from "../lib/api";
 import { usePageTitle } from "../lib/usePageTitle";
 import { usePolling } from "../lib/usePolling";
 
@@ -38,6 +38,51 @@ function Avatar({
     >
       {name.charAt(0).toUpperCase()}
     </span>
+  );
+}
+
+const TEAM_SLOTS = 6;
+
+/** Seis huecos en dos filas de tres (el podio) o en una fila (la lista); los que faltan salen vacíos. */
+function MiniTeam({
+  name,
+  team,
+  layout,
+}: {
+  name: string;
+  team: TeamPreview[];
+  layout: "grid" | "row";
+}) {
+  return (
+    <ul
+      className={`mini-team mini-team--${layout}`}
+      aria-label={`Equipo de ${name}`}
+    >
+      {Array.from({ length: TEAM_SLOTS }, (_, i) => {
+        const p = team[i];
+        return p ? (
+          <li
+            key={i}
+            className="mini-team__slot"
+            data-tier={p.tier}
+            data-shiny={p.shiny}
+          >
+            <img
+              src={p.sprite}
+              alt={p.name.replace(/-/g, " ")}
+              loading="lazy"
+            />
+          </li>
+        ) : (
+          <li
+            key={i}
+            className="mini-team__slot"
+            data-empty="true"
+            aria-hidden="true"
+          />
+        );
+      })}
+    </ul>
   );
 }
 
@@ -80,9 +125,14 @@ function RankingTable({ by, unit }: { by: RankBy; unit: string }) {
                 {r.value.toLocaleString("es-ES")}{" "}
                 <span className="ranking__unit">{unit}</span>
               </span>
-              <span className="podium__step" aria-label={`Puesto ${i + 1}`}>
-                {i + 1}
-              </span>
+              <div className="podium__step">
+                <span className="podium__rank" aria-label={`Puesto ${i + 1}`}>
+                  {i + 1}
+                </span>
+                {r.team && (
+                  <MiniTeam name={r.displayName} team={r.team} layout="grid" />
+                )}
+              </div>
             </li>
           );
         })}
@@ -96,6 +146,9 @@ function RankingTable({ by, unit }: { by: RankBy; unit: string }) {
               <Link to={`/usuario/${r.login}`} className="ranking__name">
                 {r.displayName}
               </Link>
+              {r.team && (
+                <MiniTeam name={r.displayName} team={r.team} layout="row" />
+              )}
               <span className="ranking__value">
                 {r.value.toLocaleString("es-ES")}{" "}
                 <span className="ranking__unit">{unit}</span>
