@@ -1,5 +1,5 @@
 import { CHALLENGE_TTL_MS } from '../../../shared/constants';
-import type { BattleDoc, ConfigDoc, OwnedPokemon, UserDoc } from '../../../shared/types';
+import type { BattleDoc, ConfigDoc, OwnedPokemon, PrizeEntry, UserDoc } from '../../../shared/types';
 
 const FOLLOWERS_CACHE_MS = 60_000;
 const RECENT_BATTLES = 20;
@@ -37,14 +37,63 @@ export interface PublicProfile {
   wins: number;
   awardCount: number;
   team: OwnedPokemon[];
+  prizes: PrizeEntry[];
+  battles: ProfileBattle[];
+}
+
+/** Un combate visto desde el perfil de un usuario. */
+export interface ProfileBattle {
+  at: number;
+  opponent: string;
+  won: boolean;
+  /** Duelos ganados por el dueño del perfil frente a los perdidos, p. ej. «4 – 2». */
+  score: string;
+  rewarded: boolean;
+}
+
+const PROFILE_PRIZES = 20;
+const PROFILE_BATTLES = 10;
+
+export function profileBattles(battles: BattleDoc[], userId: string): ProfileBattle[] {
+  return battles
+    .filter((b) => b.status === 'finished' && b.finishedAt !== null)
+    .sort((a, b) => b.finishedAt! - a.finishedAt!)
+    .slice(0, PROFILE_BATTLES)
+    .map((b) => {
+      const mine = b.challengerId === userId ? 'A' : 'B';
+      const wins = b.duels.filter((d) => d.winner === mine).length;
+      return {
+        at: b.finishedAt!,
+        opponent: mine === 'A' ? b.opponentLogin : b.challengerLogin,
+        won: b.winnerId === userId,
+        score: `${wins} – ${b.duels.length - wins}`,
+        rewarded: b.rewarded === true,
+      };
+    });
 }
 
 export function publicProfile(
   user: UserDoc | null,
+  battles: BattleDoc[] = [],
 ): { status: 200; body: PublicProfile } | { status: 404; body: { error: 'not_found' } } {
   if (!user) return { status: 404, body: { error: 'not_found' } };
   const { login, displayName, points, messages, emotes, wins, awardCount, team } = user;
-  return { status: 200, body: { login, displayName, points, messages, emotes, wins, awardCount, team } };
+  const prizes = [...(user.prizes ?? [])].reverse().slice(0, PROFILE_PRIZES);
+  return {
+    status: 200,
+    body: {
+      login,
+      displayName,
+      points,
+      messages,
+      emotes,
+      wins,
+      awardCount,
+      team,
+      prizes,
+      battles: profileBattles(battles, user.twitchId),
+    },
+  };
 }
 
 /** Prefijo seguro para buscar logins: minúsculas, solo [a-z0-9_] y al menos 2 caracteres. */

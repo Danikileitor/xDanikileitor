@@ -169,3 +169,7 @@ Además: **corregir puntos** (`/api/admin-points`: suma o resta con un motivo ob
 ## Overlay para OBS
 
 `/overlay` es una página con fondo transparente que enseña, de una en una, las alertas de **nuevo follow**, de **Pokémon conseguido / mejorado / shiny / regalado**. En OBS: *Fuentes → Navegador* con la URL `https://xdanikileitor.netlify.app/overlay`, tamaño 1920×1080 y sin marcar "Apagar fuente cuando no esté visible". Al abrirlo no repite lo que ya estaba en el historial; solo anuncia lo nuevo. También anuncia los **combates terminados** (ganador, rival y marcador).
+
+## Historial en el perfil
+
+Cada perfil (`/usuario/<login>`) muestra los **últimos 20 premios** (conseguido, mejorado, shiny o regalo) y los **últimos 10 combates** (victoria o derrota, rival y marcador). Los premios se guardan en el propio usuario (`prizes`, máximo 30), así que solo aparecen los conseguidos a partir de que existe este historial; los combates salen de la colección `battles` (índices por retador y por rival).

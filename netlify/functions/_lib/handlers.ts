@@ -112,8 +112,29 @@ interface AwardNote {
 /** Premios ocurridos durante un `mutate`, a la espera de que se guarde al usuario (la clave es el documento de cada intento). */
 const pendingAwards = new WeakMap<UserDoc, AwardNote[]>();
 
-function noteAward(user: UserDoc, result: AwardResult, gift: boolean) {
+const MAX_PRIZE_HISTORY = 30;
+
+function noteAward(
+  user: UserDoc,
+  result: AwardResult,
+  gift: boolean,
+  at: number,
+) {
   if (!result.awarded) return;
+  // El historial viaja con el usuario: se guarda (o se descarta en un reintento) junto con el resto de cambios.
+  user.prizes = [
+    ...(user.prizes ?? []),
+    {
+      at,
+      name: result.awarded.name,
+      tier: result.awarded.tier,
+      shiny: result.awarded.shiny,
+      sprite: result.awarded.sprite,
+      outcome: result.outcome === "maxed" ? "added" : result.outcome,
+      gift,
+      ...(result.upgradedFrom ? { from: result.upgradedFrom.name } : {}),
+    },
+  ].slice(-MAX_PRIZE_HISTORY);
   pendingAwards.set(user, [
     ...(pendingAwards.get(user) ?? []),
     { result, gift },
@@ -191,7 +212,7 @@ async function grantPoints(
     );
     user.team = result.team;
     user.awardCount = result.awardCount;
-    noteAward(user, result, false);
+    noteAward(user, result, false, deps.now());
     messages.push(awardMessage(user.displayName, result, false));
   }
   return messages;
@@ -208,7 +229,7 @@ async function giftIfEmpty(deps: Deps, user: UserDoc): Promise<string[]> {
     deps.rng,
   );
   user.team = result.team;
-  noteAward(user, { ...result, outcome: "added" }, true);
+  noteAward(user, { ...result, outcome: "added" }, true, deps.now());
   const shiny = result.awarded.shiny ? " ✨shiny" : "";
   return [
     `🎁 @${user.displayName} recibe a ${result.awarded.name}${shiny} de regalo por seguir el canal`,
@@ -618,7 +639,7 @@ export async function giftToUsers(
           );
           u.team = result.team;
           if (result.awarded) gifted += 1;
-          noteAward(u, result, true);
+          noteAward(u, result, true, deps.now());
           out.push(awardMessage(u.displayName, result, true));
         }
         return out;

@@ -38,6 +38,8 @@ export interface UserDoc {
   team: OwnedPokemon[];
   awardCount: number;
   lastScoredAt: number | null;
+  /** Últimos premios de Pokémon, del más antiguo al más reciente (máximo 30). */
+  prizes?: PrizeEntry[];
   /** Última vez que se respondió a su `!equipo` (para no inundar el chat). */
   lastTeamAt?: number;
   followed: boolean;
@@ -98,6 +100,20 @@ export interface ConfigDoc {
  * Línea del chat en directo de la web: un mensaje o un follow, con los puntos que dio y los totales del usuario.
  * `gained` son los puntos de ese mensaje (0 si cayó dentro del cooldown); `emotes` los emotes que contaron.
  */
+/** Un premio de Pokémon en el historial del usuario (se guardan los últimos 30). */
+export interface PrizeEntry {
+  at: number;
+  name: string;
+  tier: Tier;
+  shiny: boolean;
+  sprite: string;
+  /** added = Pokémon nuevo, tier = mejora de tier, bst = mejora de BST (equipo Z), shiny = pasa a shiny */
+  outcome: 'added' | 'tier' | 'bst' | 'shiny';
+  gift: boolean;
+  /** Nombre del Pokémon al que sustituye, si es una mejora. */
+  from?: string;
+}
+
 export interface ActivityDoc {
   kind: 'chat' | 'follow' | 'award' | 'battle';
   at: number;

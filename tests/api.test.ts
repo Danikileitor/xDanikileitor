@@ -3,6 +3,7 @@ import {
   buildMeta,
   parseLimit,
   parseRankBy,
+  profileBattles,
   publicProfile,
   rankUsers,
   resolveFollowers,
@@ -112,6 +113,77 @@ describe('publicProfile', () => {
       expect(result.body).not.toHaveProperty('twitchId');
       expect(result.body).not.toHaveProperty('lastScoredAt');
     }
+  });
+});
+
+describe('profile history', () => {
+  const prize = (at: number, name: string) => ({
+    at,
+    name,
+    tier: 'C' as const,
+    shiny: false,
+    sprite: `${name}.png`,
+    outcome: 'added' as const,
+    gift: false,
+  });
+  const battle = (over: Partial<BattleDoc>): BattleDoc => ({
+    challengerId: 'id-ana',
+    challengerLogin: 'ana',
+    opponentId: 'id-bea',
+    opponentLogin: 'bea',
+    status: 'finished',
+    winnerId: 'id-ana',
+    duels: [
+      { a: 'x', b: 'y', winner: 'A' },
+      { a: 'x', b: 'y', winner: 'A' },
+      { a: 'x', b: 'y', winner: 'B' },
+    ],
+    rewarded: true,
+    createdAt: 1,
+    finishedAt: 100,
+    ...over,
+  });
+
+  it('lists the latest prizes newest first, at most 20', () => {
+    const prizes = Array.from({ length: 25 }, (_, i) => prize(i + 1, `m${i + 1}`));
+    const result = publicProfile(user('ana', { prizes }));
+    if (result.status !== 200) throw new Error('404');
+    expect(result.body.prizes).toHaveLength(20);
+    expect(result.body.prizes[0].name).toBe('m25');
+    expect(result.body.prizes[19].name).toBe('m6');
+  });
+
+  it('has an empty history for users that never had one', () => {
+    const result = publicProfile(user('ana', {}));
+    if (result.status !== 200) throw new Error('404');
+    expect(result.body.prizes).toEqual([]);
+    expect(result.body.battles).toEqual([]);
+  });
+
+  it('describes a battle from the point of view of the profile owner', () => {
+    expect(profileBattles([battle({})], 'id-ana')).toEqual([
+      { at: 100, opponent: 'bea', won: true, score: '2 – 1', rewarded: true },
+    ]);
+    expect(profileBattles([battle({ winnerId: 'id-ana' })], 'id-bea')).toEqual([
+      { at: 100, opponent: 'ana', won: false, score: '1 – 2', rewarded: true },
+    ]);
+  });
+
+  it('keeps only finished battles, newest first, at most 10', () => {
+    const list = [
+      ...Array.from({ length: 12 }, (_, i) => battle({ finishedAt: i + 1 })),
+      battle({ status: 'expired', finishedAt: 999 }),
+      battle({ status: 'pending', finishedAt: null }),
+    ];
+    const out = profileBattles(list, 'id-ana');
+    expect(out).toHaveLength(10);
+    expect(out[0].at).toBe(12);
+  });
+
+  it('includes the battles in the public profile', () => {
+    const result = publicProfile(user('ana', {}), [battle({})]);
+    if (result.status !== 200) throw new Error('404');
+    expect(result.body.battles).toHaveLength(1);
   });
 });
 

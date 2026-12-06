@@ -1,4 +1,9 @@
-import type { ActivityDoc, BattleDoc, OwnedPokemon } from "../../shared/types";
+import type {
+  ActivityDoc,
+  BattleDoc,
+  OwnedPokemon,
+  PrizeEntry,
+} from "../../shared/types";
 
 export type RankBy = "points" | "messages" | "emotes" | "wins" | "bst";
 
@@ -32,6 +37,17 @@ export interface Profile {
   wins: number;
   awardCount: number;
   team: OwnedPokemon[];
+  /** Del más reciente al más antiguo. Faltan en respuestas anteriores al historial. */
+  prizes?: PrizeEntry[];
+  battles?: ProfileBattle[];
+}
+
+export interface ProfileBattle {
+  at: number;
+  opponent: string;
+  won: boolean;
+  score: string;
+  rewarded: boolean;
 }
 
 async function getJson<T>(url: string): Promise<T> {

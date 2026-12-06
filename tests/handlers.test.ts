@@ -802,3 +802,39 @@ describe('!equipo', () => {
     expect(t.said.at(-1)).toMatch(/aún no tienes ningún Pokémon/);
   });
 });
+
+
+describe('prize history on the user', () => {
+  it('stores each prize with its tier and what happened, newest last', async () => {
+    const t = setup({ users: [{ ...userDoc('ana', []), points: 499, awardCount: 0 }] });
+    await t.send('channel.chat.message', chat('ana', 'hola'));
+    const prizes = t.users.get('id-ana')?.prizes ?? [];
+    expect(prizes).toHaveLength(1);
+    expect(prizes[0]).toMatchObject({ name: 'mon-c', tier: 'C', outcome: 'added', gift: false });
+    expect(prizes[0].at).toBeGreaterThan(0);
+  });
+
+  it('records the welcome gift as a gift', async () => {
+    const t = setup({ users: [{ ...userDoc('ana', []), followed: false }] });
+    await registerUser(t.deps, { id: 'id-ana', login: 'ana', displayName: 'ana' }, { follower: true });
+    expect(t.users.get('id-ana')?.prizes?.[0]).toMatchObject({ gift: true });
+  });
+
+  it('keeps only the last 30', async () => {
+    const old = Array.from({ length: 30 }, (_, i) => ({
+      at: i,
+      name: `old-${i}`,
+      tier: 'C' as const,
+      shiny: false,
+      sprite: '',
+      outcome: 'added' as const,
+      gift: false,
+    }));
+    const t = setup({ users: [{ ...userDoc('ana', []), points: 499, awardCount: 0, prizes: old }] });
+    await t.send('channel.chat.message', chat('ana', 'hola'));
+    const prizes = t.users.get('id-ana')!.prizes!;
+    expect(prizes).toHaveLength(30);
+    expect(prizes[0].name).toBe('old-1');
+    expect(prizes[29].name).toBe('mon-c');
+  });
+});

@@ -111,3 +111,12 @@ describe("sharing metadata", () => {
     );
   });
 });
+
+describe("profile without history fields", () => {
+  it("still renders for profiles from before the history existed", async () => {
+    at("/usuario/ana");
+    await waitFor(() => expect(document.title).toBe("Ana · xDanikileitor"));
+    expect(screen.getByText("Todavía no ha conseguido premios.")).toBeTruthy();
+    expect(screen.getByText("Aún no ha combatido.")).toBeTruthy();
+  });
+});

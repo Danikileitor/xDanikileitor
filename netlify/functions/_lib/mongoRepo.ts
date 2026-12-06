@@ -15,6 +15,7 @@ async function ensureIndexes(db: Db) {
     db.collection('users').createIndex({ twitchId: 1 }, { unique: true }),
     db.collection('users').createIndex({ login: 1 }),
     db.collection('battles').createIndex({ challengerId: 1, createdAt: -1 }),
+    db.collection('battles').createIndex({ opponentId: 1, finishedAt: -1 }),
     db.collection('activity').createIndex({ at: -1 }),
     db.collection('activity').createIndex({ createdAt: 1 }, { expireAfterSeconds: ACTIVITY_TTL_SECONDS }),
   ]);

@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { Link, useParams } from "react-router-dom";
 import { POINTS_PER_POKEMON } from "../../shared/constants";
+import type { PrizeEntry } from "../../shared/types";
 import { PokemonCard } from "../components/PokemonCard";
 import { Skeleton } from "../components/Skeleton";
 import { ViewerShell } from "../components/ViewerShell";
@@ -9,6 +10,18 @@ import { usePageTitle } from "../lib/usePageTitle";
 import { usePolling } from "../lib/usePolling";
 
 const TEAM_SIZE = 6;
+
+const pretty = (name: string) => name.replace(/-/g, " ");
+const day = (at: number) =>
+  new Date(at).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+
+function prizeText(p: PrizeEntry): string {
+  const name = pretty(p.name);
+  if (p.outcome === "shiny") return `Hizo shiny a ${name}`;
+  if (p.outcome === "tier" || p.outcome === "bst")
+    return `Mejoró a ${pretty(p.from ?? "?")} en ${name}`;
+  return p.gift ? `Regalo: ${name}` : `Consiguió a ${name}`;
+}
 
 export function Profile() {
   const { login = "" } = useParams();
@@ -111,6 +124,77 @@ export function Profile() {
             />
           ))}
         </div>
+      </section>
+
+      <section className="section" aria-labelledby="prizes-title">
+        <h2 id="prizes-title">Últimos premios</h2>
+        {(data.prizes ?? []).length === 0 ? (
+          <p className="status">Todavía no ha conseguido premios.</p>
+        ) : (
+          <ul className="history">
+            {data.prizes!.map((p, i) => (
+              <li
+                key={`${p.at}-${i}`}
+                className="history__row"
+                data-tier={p.tier}
+              >
+                <img
+                  src={p.sprite}
+                  alt={pretty(p.name)}
+                  width={40}
+                  height={40}
+                  loading="lazy"
+                />
+                <span className="history__text">{prizeText(p)}</span>
+                <span className="tier" data-tier={p.tier}>
+                  Tier {p.tier}
+                </span>
+                {p.shiny && <span aria-label="Shiny">✨</span>}
+                <time
+                  className="history__when"
+                  dateTime={new Date(p.at).toISOString()}
+                >
+                  {day(p.at)}
+                </time>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="section" aria-labelledby="battles-title">
+        <h2 id="battles-title">Combates</h2>
+        {(data.battles ?? []).length === 0 ? (
+          <p className="status">Aún no ha combatido.</p>
+        ) : (
+          <ul className="history">
+            {data.battles!.map((b, i) => (
+              <li
+                key={`${b.at}-${i}`}
+                className="history__row"
+                data-result={b.won ? "win" : "loss"}
+              >
+                <span className="history__result">
+                  {b.won ? "Victoria" : "Derrota"}
+                </span>
+                <span className="history__text">
+                  contra{" "}
+                  <Link to={`/usuario/${b.opponent}`}>@{b.opponent}</Link>
+                </span>
+                <span className="history__score">{b.score}</span>
+                {b.won && b.rewarded && (
+                  <span className="chip chip--win">+50 puntos</span>
+                )}
+                <time
+                  className="history__when"
+                  dateTime={new Date(b.at).toISOString()}
+                >
+                  {day(b.at)}
+                </time>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </ViewerShell>
   );

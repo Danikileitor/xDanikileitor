@@ -2239,3 +2239,59 @@ body.overlay-body {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
+
+/* Historial del perfil: premios y combates */
+.history {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history__row {
+  --tc: var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--tc);
+  border-radius: 0.7rem;
+}
+
+.history__row[data-tier='C'] { --tc: var(--tier-c); }
+.history__row[data-tier='B'] { --tc: var(--tier-b); }
+.history__row[data-tier='A'] { --tc: var(--tier-a); }
+.history__row[data-tier='S'] { --tc: var(--tier-s); }
+.history__row[data-tier='Z'] { --tc: var(--tier-z); }
+.history__row[data-result='win'] { --tc: #4ade80; }
+.history__row[data-result='loss'] { --tc: #f87171; }
+
+.history__row img {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  object-fit: contain;
+}
+
+.history__text {
+  flex: 1 1 10rem;
+  text-transform: none;
+}
+
+.history__result {
+  font-weight: 800;
+}
+
+.history__score {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.history__when {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
