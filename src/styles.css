@@ -1220,6 +1220,11 @@ code {
 
 /* Inicio: cuatro recuadros (título y redes, metas, directo, chat) */
 
+.hero__actions .button {
+  padding: 0.45rem 1.1rem;
+}
+
+.hero__prizes,
 .hero__follow {
   margin-top: 1.25rem;
 }
